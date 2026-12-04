@@ -3710,7 +3710,7 @@ app.delete('/api/approved-counsel/:id', requireOrgRole('admin'), counselTableGua
 // organization can read; owners and admins can change. Row-level security keeps one customer's
 // settings from another. Created on startup if missing (same SQL is in schema.sql).
 // ---------------------------------------------------------------
-const ORG_SETTING_KEYS = new Set(['rev_guidelines', 'phase_budgets', 'approval_policy']);
+const ORG_SETTING_KEYS = new Set(['rev_guidelines', 'phase_budgets', 'approval_policy', 'escalation_rules']);
 let orgSettingsReady = false;
 async function ensureOrgSettingsTable() {
   try {
