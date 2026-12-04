@@ -39,6 +39,8 @@ import { DEFAULT_POLICY, cleanPolicy, reviewChange, noticeMessage, approverEmail
 import { CASE_DOCUMENTS_DDL, validateUpload, deliveryHeaders, DOC_TYPES, ORG_QUOTA_BYTES } from './case-documents.js';
 import { SCHEDULED_EMAILS_DDL, KINDS as SCHED_KINDS, MAX_SCHEDULES_PER_ORG, cleanInput as cleanSchedInput, viewRow as schedView, makeScheduler } from './scheduled-emails.js';
 import { earlyWarning } from './early-warning.js';
+import * as OPS from './ops.js';
+import * as FW from './firm-workspace.js';
 
 const { Pool } = pkg;
 
@@ -573,7 +575,6 @@ app.post('/api/auth/register', async (req, res) => {
   if (!orgName || !orgName.trim()) return res.status(400).json({ error: 'Organization name is required' });
   const normalizedEmail = email.trim().toLowerCase();
   const client = await pool.connect();
-  let user, rawToken;
   try {
     await client.query('BEGIN');
     const existing = await client.query('SELECT id FROM users WHERE email = $1', [normalizedEmail]);
@@ -588,93 +589,22 @@ app.post('/api/auth/register', async (req, res) => {
     );
     const org = orgResult.rows[0];
     const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
-    // New self-registered accounts start UNVERIFIED. They get no session until
-    // they click the link in their email (see /api/auth/verify-email).
     const userResult = await client.query(
-      `INSERT INTO users (org_id, email, password_hash, name, persona, role, email_verified)
-       VALUES ($1,$2,$3,$4,$5,'owner', false) RETURNING *`,
+      `INSERT INTO users (org_id, email, password_hash, name, persona, role)
+       VALUES ($1,$2,$3,$4,$5,'owner') RETURNING *`,
       [org.id, normalizedEmail, passwordHash, (name || normalizedEmail.split('@')[0]).trim(), personaVal]
     );
-    user = userResult.rows[0];
-    rawToken = generateResetToken();
-    await client.query(
-      'UPDATE users SET email_verify_hash = $2, email_verify_expires_at = now() + interval \'24 hours\' WHERE id = $1',
-      [user.id, hashToken(rawToken)]
-    );
+    const user = userResult.rows[0];
     await client.query('COMMIT');
     await audit(org.id, user.id, 'auth.register', 'organization', org.id, { orgName: org.name }, req.ip);
+    res.status(201).json({ token: signToken(user), user: publicUser(user), organization: { id: org.id, name: org.name, persona: org.persona, planTier: org.plan_tier } });
   } catch (e) {
     await client.query('ROLLBACK');
     console.error(e);
-    return res.status(500).json({ error: 'Registration failed: ' + e.message });
+    res.status(500).json({ error: 'Registration failed: ' + e.message });
   } finally {
     client.release();
   }
-  await sendVerificationEmail(user, rawToken);
-  res.status(201).json({ needsVerification: true, email: normalizedEmail });
-});
-
-// ---------------------------------------------------------------
-// Email verification. Self-registered accounts must confirm their address
-// before they can sign in. Links are single-use and expire after 24 hours.
-// Invited users, SSO users and accounts created by a platform admin are
-// verified by the path that created them, so they default to verified.
-// ---------------------------------------------------------------
-async function sendVerificationEmail(user, rawToken) {
-  const url = `${(process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '')}/case-closed-pro.html?verifyToken=${rawToken}`;
-  if (!SMTP_CONFIGURED) {
-    // Fail closed: the account stays unverified until email is configured.
-    console.warn(`SMTP not configured — verification link for ${user.email}: ${url}`);
-    return;
-  }
-  try {
-    await mailer.sendMail({
-      from: process.env.FROM_EMAIL || process.env.SMTP_USER,
-      to: user.email,
-      subject: 'Confirm your email for Case Closed',
-      text: `Hi ${user.name},\n\nConfirm your email address to finish setting up your Case Closed account. This link expires in 24 hours:\n\n${url}\n\nIf you did not create this account, you can ignore this email.`
-    });
-  } catch (e) {
-    console.error('Verification email failed to send:', e.message);
-  }
-}
-
-app.get('/api/auth/verify-email', async (req, res) => {
-  try {
-    const token = String(req.query.token || '');
-    if (!token) return res.status(400).json({ error: 'This verification link is invalid.' });
-    const r = await q(
-      `UPDATE users SET email_verified = true, email_verify_hash = NULL, email_verify_expires_at = NULL
-       WHERE email_verify_hash = $1 AND email_verify_expires_at > now() AND email_verified = false
-       RETURNING id, org_id`,
-      [hashToken(token)]
-    );
-    if (!r.rows[0]) return res.status(400).json({ error: 'This verification link is invalid or has expired. Request a new one from the sign-in page.' });
-    await audit(r.rows[0].org_id, r.rows[0].id, 'auth.email_verified', 'user', r.rows[0].id, null, req.ip);
-    res.json({ message: 'Email verified. You can sign in now.' });
-  } catch (e) {
-    console.error('verify-email failed:', e.message);
-    res.status(500).json({ error: 'Could not verify the email right now. Try again in a moment.' });
-  }
-});
-
-app.post('/api/auth/resend-verification', async (req, res) => {
-  const generic = { message: 'If that account is waiting for verification, a new link is on its way.' };
-  const email = String((req.body && req.body.email) || '').trim().toLowerCase();
-  if (!isValidEmail(email)) return res.json(generic);
-  try {
-    const u = (await q('SELECT * FROM users WHERE email = $1 AND email_verified = false AND is_active = true', [email])).rows[0];
-    // At most one new link per hour: skip if the current link was issued less than an hour ago.
-    const recent = u && u.email_verify_expires_at && (new Date(u.email_verify_expires_at) - Date.now()) > 23 * 3600e3;
-    if (u && !recent) {
-      const rawToken = generateResetToken();
-      await q('UPDATE users SET email_verify_hash = $2, email_verify_expires_at = now() + interval \'24 hours\' WHERE id = $1', [u.id, hashToken(rawToken)]);
-      await sendVerificationEmail(u, rawToken);
-    }
-  } catch (e) {
-    console.error('resend-verification failed:', e.message);
-  }
-  res.json(generic);
 });
 
 // ---------------------------------------------------------------
@@ -718,7 +648,6 @@ app.post('/api/auth/login', async (req, res) => {
   if (!user) return invalid();
   const ok = await bcrypt.compare(password, user.password_hash);
   if (!ok) return invalid();
-  if (!user.email_verified) return res.status(403).json({ error: 'Confirm your email first. Check your inbox for the link, or request a new one.', needsVerification: true });
 
   loginFails.delete(throttleKey);
   // SSO-only: when the customer requires single sign-on, passwords stop working for everyone except the account owner
@@ -969,6 +898,16 @@ async function ensureFirmTables() {
       status TEXT NOT NULL DEFAULT 'New' CHECK (status IN ('New','Loaded','Rejected')), review_note TEXT,
       ip TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), handled_at TIMESTAMPTZ)`);
     await pool.query('CREATE INDEX IF NOT EXISTS idx_firm_submissions_org ON firm_submissions(org_id, status)');
+    // Columns used by the defense counsel workspace (bills tied to a matter and firm, plus the pre-check result).
+    await pool.query('ALTER TABLE firm_submissions ADD COLUMN IF NOT EXISTS case_id UUID');
+    await pool.query('ALTER TABLE firm_submissions ADD COLUMN IF NOT EXISTS firm_org_id UUID');
+    await pool.query('ALTER TABLE firm_submissions ADD COLUMN IF NOT EXISTS precheck JSONB');
+    // Firms can read the matters they were granted (case_access) and nothing else. Read only.
+    await pool.query(`DO $$ BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'cases' AND policyname = 'cases_firm_shared_read') THEN
+        CREATE POLICY cases_firm_shared_read ON cases FOR SELECT
+          USING (EXISTS (SELECT 1 FROM case_access ca WHERE ca.case_id = cases.id AND ca.firm_org_id = current_setting('app.current_org_id', true)::uuid));
+      END IF; END $$`);
     for (const t of ['firm_links', 'firm_submissions']) {
       await pool.query(`ALTER TABLE ${t} ENABLE ROW LEVEL SECURITY`);
       await pool.query(`ALTER TABLE ${t} FORCE ROW LEVEL SECURITY`);
@@ -2864,6 +2803,249 @@ app.post('/api/auth/2fa/disable', async (req, res) => {
 });
 
 // ---------------------------------------------------------------
+// DEFENSE COUNSEL WORKSPACE (persona 'defense' only). Every route here
+// first confirms a case_access grant for the firm. Reads run on the firm's
+// own connection, where the cases_firm_shared_read policy shows only granted
+// matters. Writes run on the CARRIER's organization, after the grant is
+// checked again inside the same transaction, so the firm never needs write
+// access to the carrier's rows. Reserve fields are removed from every matter
+// a firm receives (see stripForFirm in firm-workspace.js).
+// ---------------------------------------------------------------
+function requireFirm(req, res, next) {
+  if (req.user?.persona === 'defense') return next();
+  return res.status(403).json({ error: 'This area is for defense counsel firms.' });
+}
+const firmErr = (res, e) => {
+  if (e && e.status) return res.status(e.status).json({ error: e.message });
+  console.error('firm route failed:', e && e.message);
+  return res.status(500).json({ error: 'Something went wrong. Try again.' });
+};
+const todayIso = () => new Date().toISOString().slice(0, 10);
+const orgName = async id => ((await q('SELECT name FROM organizations WHERE id = $1', [id])).rows[0] || {}).name || '';
+async function firmGrant(req, caseId) {
+  if (!/^[0-9a-f-]{36}$/i.test(String(caseId))) return null;
+  const r = await req.db.query('SELECT c.* FROM cases c JOIN case_access ca ON ca.case_id = c.id WHERE ca.firm_org_id = $1 AND c.id = $2', [req.orgId, caseId]);
+  return r.rows[0] || null;
+}
+function closedOnOf(c) { return c.status === 'Closed' ? ((c.keyDates && c.keyDates.closed) || null) : null; }
+async function firmWrite(req, row, fn) {
+  return withOrgScopedTransaction(row.org_id, async client => {
+    const g = await client.query('SELECT 1 FROM case_access WHERE case_id = $1 AND firm_org_id = $2', [row.id, req.orgId]);
+    if (!g.rows[0]) throw Object.assign(new Error('Matter not found'), { status: 404 });
+    return fn(client);
+  });
+}
+async function firmRead(req, row, fn) {
+  return withOrgScopedTransaction(row.org_id, async client => {
+    const g = await client.query('SELECT 1 FROM case_access WHERE case_id = $1 AND firm_org_id = $2', [row.id, req.orgId]);
+    if (!g.rows[0]) throw Object.assign(new Error('Matter not found'), { status: 404 });
+    return fn(client);
+  });
+}
+const firmLabel = req => String(req.user?.name || req.user?.email || 'Counsel').slice(0, 120);
+
+app.get('/api/firm/matters', requireFirm, async (req, res) => {
+  try {
+    const r = await req.db.query('SELECT c.* FROM cases c JOIN case_access ca ON ca.case_id = c.id WHERE ca.firm_org_id = $1 ORDER BY c.created_at DESC', [req.orgId]);
+    const names = {};
+    const matters = [];
+    for (const row of r.rows) {
+      if (!names[row.org_id]) names[row.org_id] = await orgName(row.org_id);
+      matters.push({ ...FW.stripForFirm(rowToCase(row)), carrier: names[row.org_id] });
+    }
+    res.json({ matters, firm: await orgName(req.orgId) });
+  } catch (e) { firmErr(res, e); }
+});
+
+app.get('/api/firm/matters/:id', requireFirm, async (req, res) => {
+  try {
+    const row = await firmGrant(req, req.params.id);
+    if (!row) return res.status(404).json({ error: 'Matter not found' });
+    res.json({ ...FW.stripForFirm(rowToCase(row)), carrier: await orgName(row.org_id) });
+  } catch (e) { firmErr(res, e); }
+});
+
+// Parse and check a bill without saving it. Also used before submitting.
+function checkBillInput(b, row) {
+  const content = typeof b.content === 'string' ? b.content.replace(/\u0000/g, '') : '';
+  if (content.trim().length < 20) return { status: 400, error: 'Paste or upload the bill (CSV or LEDES).' };
+  if (content.length > 1500000) return { status: 413, error: 'That bill is too large (limit about 1.5 MB). Split it by invoice.' };
+  const fmt = ['ledes', 'csv'].includes(b.format) ? b.format : 'csv';
+  const parsed = FW.parseBillText(content, fmt);
+  const c = FW.stripForFirm(rowToCase(row));
+  const precheck = parsed.errors.length
+    ? { ok: false, blocking: parsed.errors.map(message => ({ lineId: null, message })), warnings: [], totals: { lines: 0, hours: 0, amount: 0 } }
+    : FW.precheckBill(parsed.lines, { closedOn: closedOnOf(c), budget: FW.budgetStatus(c.billing) });
+  return { content, format: fmt, parsed, precheck };
+}
+
+app.post('/api/firm/matters/:id/bills/check', requireFirm, async (req, res) => {
+  try {
+    const row = await firmGrant(req, req.params.id);
+    if (!row) return res.status(404).json({ error: 'Matter not found' });
+    const r = checkBillInput(req.body || {}, row);
+    if (r.error) return res.status(r.status).json({ error: r.error });
+    res.json({ format: r.format, lines: r.parsed.lines.length, precheck: r.precheck, preview: r.parsed.lines.slice(0, 8) });
+  } catch (e) { firmErr(res, e); }
+});
+
+app.post('/api/firm/matters/:id/bills', requireFirm, async (req, res) => {
+  try {
+    const row = await firmGrant(req, req.params.id);
+    if (!row) return res.status(404).json({ error: 'Matter not found' });
+    const b = req.body || {};
+    const submitter = String(b.submitterName || '').replace(/[\u0000-\u001F]/g, '').trim().slice(0, 120);
+    if (!submitter) return res.status(400).json({ error: 'Enter your name.' });
+    const r = checkBillInput(b, row);
+    if (r.error) return res.status(r.status).json({ error: r.error });
+    if (!r.precheck.ok) return res.status(400).json({ error: 'Fix the lines marked below before sending.', precheck: r.precheck });
+    if (!firmTablesReady) { await ensureFirmTables(); if (!firmTablesReady) return res.status(503).json({ error: 'Bill submission is not available right now.' }); }
+    const invNo = String(b.invoiceNo || '').replace(/[\u0000-\u001F]/g, '').trim().slice(0, 60);
+    const invDate = /^\d{4}-\d{2}-\d{2}$/.test(String(b.invoiceDate || '')) ? b.invoiceDate : null;
+    const firm = await orgName(req.orgId);
+    const ins = await firmWrite(req, row, async client => (await client.query(
+      `INSERT INTO firm_submissions (org_id, link_id, firm, matter_ref, invoice_no, invoice_date, submitter_name, submitter_email, format, content, ip, case_id, firm_org_id, precheck)
+       VALUES ($1, NULL, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id`,
+      [row.org_id, firm, row.matter_no, invNo, invDate, submitter, req.user?.email || null, r.format, r.content, req.ip, row.id, req.orgId, JSON.stringify(r.precheck)]
+    )).rows[0]);
+    audit(row.org_id, req.user?.sub, 'firm.bill_submit', 'case', row.id, { firm, invoice: invNo, lines: r.parsed.lines.length, warnings: r.precheck.warnings.length }, req.ip).catch(() => {});
+    res.status(201).json({ ok: true, reference: ins.id.slice(0, 8).toUpperCase(), warnings: r.precheck.warnings });
+  } catch (e) { firmErr(res, e); }
+});
+
+app.get('/api/firm/matters/:id/bills', requireFirm, async (req, res) => {
+  try {
+    const row = await firmGrant(req, req.params.id);
+    if (!row) return res.status(404).json({ error: 'Matter not found' });
+    const r = await firmRead(req, row, client => client.query(
+      `SELECT id, invoice_no, invoice_date, status, review_note, created_at, precheck->'totals' AS totals, precheck->'warnings' AS warnings
+       FROM firm_submissions WHERE org_id = $1 AND case_id = $2 AND firm_org_id = $3 ORDER BY created_at DESC LIMIT 100`, [row.org_id, row.id, req.orgId]));
+    res.json({ bills: r.rows.map(x => ({ id: x.id, reference: x.id.slice(0, 8).toUpperCase(), invoiceNo: x.invoice_no, invoiceDate: x.invoice_date, status: x.status, reviewNote: x.review_note, createdAt: x.created_at, totals: x.totals, warnings: x.warnings || [] })) });
+  } catch (e) { firmErr(res, e); }
+});
+
+app.post('/api/firm/matters/:id/authority-requests', requireFirm, async (req, res) => {
+  try {
+    const row = await firmGrant(req, req.params.id);
+    if (!row) return res.status(404).json({ error: 'Matter not found' });
+    const v = FW.cleanAuthorityRequest(req.body || {});
+    if (v.error) return res.status(400).json({ error: v.error });
+    const firm = await orgName(req.orgId);
+    const entry = await firmWrite(req, row, async client => {
+      const cur = await client.query('SELECT data FROM cases WHERE id = $1 AND org_id = $2 FOR UPDATE', [row.id, row.org_id]);
+      const data = cur.rows[0].data || {};
+      const entry = { id: crypto.randomUUID(), date: todayIso(), amountRequested: v.value.amount, reasoning: v.value.reasoning, status: 'Pending', requestedBy: firmLabel(req), firm, source: 'counsel' };
+      data.authorityRequests = [...(Array.isArray(data.authorityRequests) ? data.authorityRequests : []), entry];
+      data.updates = [{ date: entry.date, author: firmLabel(req), type: 'Authority request', text: `${firm} requests $${entry.amountRequested.toLocaleString('en-US')} settlement authority. ${entry.reasoning}`, visibility: 'shared' }, ...(Array.isArray(data.updates) ? data.updates : [])];
+      await client.query('UPDATE cases SET data = $1 WHERE id = $2 AND org_id = $3', [data, row.id, row.org_id]);
+      return entry;
+    });
+    audit(row.org_id, req.user?.sub, 'firm.authority_request', 'case', row.id, { firm, amount: entry.amountRequested }, req.ip).catch(() => {});
+    res.status(201).json({ ok: true, request: entry });
+  } catch (e) { firmErr(res, e); }
+});
+
+app.get('/api/firm/calendar', requireFirm, async (req, res) => {
+  try {
+    const r = await req.db.query('SELECT c.* FROM cases c JOIN case_access ca ON ca.case_id = c.id WHERE ca.firm_org_id = $1', [req.orgId]);
+    const items = r.rows.flatMap(row => FW.calendarItems(FW.stripForFirm(rowToCase(row))));
+    res.json({ items: items.sort((a, b) => a.date.localeCompare(b.date)) });
+  } catch (e) { firmErr(res, e); }
+});
+
+app.get('/api/firm/calendar.ics', requireFirm, async (req, res) => {
+  try {
+    const r = await req.db.query('SELECT c.* FROM cases c JOIN case_access ca ON ca.case_id = c.id WHERE ca.firm_org_id = $1', [req.orgId]);
+    const items = r.rows.flatMap(row => FW.calendarItems(FW.stripForFirm(rowToCase(row))));
+    res.set({ 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': 'attachment; filename="matter-dates.ics"', 'Cache-Control': 'no-store' });
+    res.send(FW.buildIcs(items, 'Matter dates'));
+  } catch (e) { firmErr(res, e); }
+});
+
+app.post('/api/firm/matters/:id/reports', requireFirm, async (req, res) => {
+  try {
+    const row = await firmGrant(req, req.params.id);
+    if (!row) return res.status(404).json({ error: 'Matter not found' });
+    const v = FW.cleanReport(req.body || {});
+    if (v.error) return res.status(400).json({ error: v.error });
+    const firm = await orgName(req.orgId);
+    await firmWrite(req, row, async client => {
+      const cur = await client.query('SELECT data FROM cases WHERE id = $1 AND org_id = $2 FOR UPDATE', [row.id, row.org_id]);
+      const data = cur.rows[0].data || {};
+      data.updates = [{ date: todayIso(), author: `${firm} — ${firmLabel(req)}`, type: 'Counsel report', text: `${v.value.kind}: ${v.value.title}\n\n${v.value.body}`, visibility: 'shared' }, ...(Array.isArray(data.updates) ? data.updates : [])];
+      await client.query('UPDATE cases SET data = $1 WHERE id = $2 AND org_id = $3', [data, row.id, row.org_id]);
+    });
+    audit(row.org_id, req.user?.sub, 'firm.report', 'case', row.id, { firm, kind: v.value.kind }, req.ip).catch(() => {});
+    res.status(201).json({ ok: true });
+  } catch (e) { firmErr(res, e); }
+});
+
+app.post('/api/firm/matters/:id/tasks/:taskId/respond', requireFirm, async (req, res) => {
+  try {
+    const row = await firmGrant(req, req.params.id);
+    if (!row) return res.status(404).json({ error: 'Matter not found' });
+    const v = FW.cleanTaskResponse(req.body || {});
+    if (v.error) return res.status(400).json({ error: v.error });
+    const out = await firmWrite(req, row, async client => {
+      const cur = await client.query('SELECT data FROM cases WHERE id = $1 AND org_id = $2 FOR UPDATE', [row.id, row.org_id]);
+      const data = cur.rows[0].data || {};
+      const tasks = Array.isArray(data.tasks) ? data.tasks : [];
+      const i = tasks.findIndex(t => t && String(t.id) === String(req.params.taskId));
+      if (i < 0) return { status: 404, error: 'Task not found' };
+      tasks[i] = { ...tasks[i], done: true, response: v.value.response, respondedAt: todayIso(), respondedBy: firmLabel(req) };
+      data.tasks = tasks;
+      await client.query('UPDATE cases SET data = $1 WHERE id = $2 AND org_id = $3', [data, row.id, row.org_id]);
+      return { ok: true };
+    });
+    if (out.error) return res.status(out.status).json({ error: out.error });
+    res.json(out);
+  } catch (e) { firmErr(res, e); }
+});
+
+app.get('/api/firm/matters/:id/documents', requireFirm, async (req, res) => {
+  try {
+    const row = await firmGrant(req, req.params.id);
+    if (!row) return res.status(404).json({ error: 'Matter not found' });
+    const r = await firmRead(req, row, client => client.query(
+      `SELECT id, name, mime, size_bytes, doc_type, uploaded_by_name, created_at FROM case_documents WHERE org_id = $1 AND case_id = $2 ORDER BY created_at DESC`, [row.org_id, row.id]));
+    res.json({ documents: r.rows.map(x => ({ id: x.id, name: x.name, mime: x.mime, size: x.size_bytes, type: x.doc_type, uploadedBy: x.uploaded_by_name, createdAt: x.created_at })), types: DOC_TYPES, quota: ORG_QUOTA_BYTES });
+  } catch (e) { firmErr(res, e); }
+});
+
+app.post('/api/firm/matters/:id/documents', requireFirm, express.raw({ type: () => true, limit: '16mb' }), async (req, res) => {
+  try {
+    const row = await firmGrant(req, req.params.id);
+    if (!row) return res.status(404).json({ error: 'Matter not found' });
+    const buf = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+    const type = DOC_TYPES.includes(req.query.type) ? req.query.type : 'Other';
+    const out = await firmWrite(req, row, async client => {
+      const used = Number((await client.query('SELECT COALESCE(sum(size_bytes),0)::bigint AS n FROM case_documents WHERE org_id = $1', [row.org_id])).rows[0].n);
+      const v = validateUpload({ name: req.query.name, buf, usedBytes: used });
+      if (!v.ok) return { status: 400, error: v.error };
+      const ins = await client.query(`INSERT INTO case_documents (org_id, case_id, name, mime, size_bytes, doc_type, content, source, uploaded_by, uploaded_by_name) VALUES ($1,$2,$3,$4,$5,$6,$7,'counsel',$8,$9) RETURNING id`,
+        [row.org_id, row.id, v.name, v.mime, buf.length, type, buf, req.user?.sub || null, firmLabel(req)]);
+      return { ok: true, id: ins.rows[0].id };
+    });
+    if (out.error) return res.status(out.status).json({ error: out.error });
+    audit(row.org_id, req.user?.sub, 'document.upload', 'case', row.id, { via: 'firm', bytes: buf.length }, req.ip).catch(() => {});
+    res.status(201).json(out);
+  } catch (e) { firmErr(res, e); }
+});
+
+app.get('/api/firm/documents/:docId/download', requireFirm, async (req, res) => {
+  try {
+    if (!/^[0-9a-f-]{36}$/i.test(req.params.docId)) return res.status(400).json({ error: 'Bad id' });
+    const d = (await req.db.query('SELECT id, org_id, case_id, name, mime, content FROM case_documents WHERE id = $1', [req.params.docId])).rows[0];
+    if (!d || !(await firmGrant(req, d.case_id))) return res.status(404).json({ error: 'File not found' });
+    const inline = !!req.query.inline;
+    await withOrgScopedTransaction(d.org_id, client => client.query(
+      'INSERT INTO case_document_views (org_id, document_id, user_id, user_name, action) VALUES ($1,$2,$3,$4,$5)',
+      [d.org_id, d.id, req.user?.sub || null, firmLabel(req), inline ? 'view' : 'download']));
+    res.set(deliveryHeaders(d.name, d.mime, inline)).send(d.content);
+  } catch (e) { firmErr(res, e); }
+});
+
+// ---------------------------------------------------------------
 // Cases — every query scoped by org. Carrier users see cases their
 // org owns; defense-persona users see only cases explicitly shared
 // with their firm via case_access. req.db is the per-request,
@@ -3001,14 +3183,15 @@ app.get('/api/cases', async (req, res) => {
   const result = req.user?.persona === 'defense'
     ? await scopedCaseQuery(req, extra, status ? [status] : [])
     : await scopedCaseQuery(req, extraNoAlias, status ? [status] : []);
-  const cases = result.rows.map(r => filterCaseForViewer(rowToCase(r), req.orgId));
+  const cases = result.rows.map(r => { const v = filterCaseForViewer(rowToCase(r), req.orgId); return req.user?.persona === 'defense' ? FW.stripForFirm(v) : v; });
   res.json({ count: cases.length, cases });
 });
 
 app.get('/api/cases/:id', async (req, res) => {
   const result = await scopedCaseQuery(req, req.user?.persona === 'defense' ? ' AND c.id = $2' : ' AND id = $2', [req.params.id]);
   if (!result.rows[0]) return res.status(404).json({ error: 'Case not found' });
-  res.json(filterCaseForViewer(rowToCase(result.rows[0]), req.orgId));
+  const one = filterCaseForViewer(rowToCase(result.rows[0]), req.orgId);
+  res.json(req.user?.persona === 'defense' ? FW.stripForFirm(one) : one);
 });
 
 app.get('/api/cases/:id/closing-summary', async (req, res) => {
@@ -3259,6 +3442,16 @@ app.patch('/api/cases/:id', async (req, res) => {
     assignedAttorneyUserId = b.assignedAttorneyUserId || null;
   }
 
+  // Handoff: when a file changes hands, a written summary is saved on the file.
+  if (assignedAttorneyUserId !== current.assigned_attorney_user_id) {
+    const ids = [current.assigned_attorney_user_id, assignedAttorneyUserId].filter(Boolean);
+    const names = ids.length ? await req.db.query('SELECT id, name FROM users WHERE org_id = $1 AND id = ANY($2::uuid[])', [req.orgId, ids]).catch(() => ({ rows: [] })) : { rows: [] };
+    const nameOf = id => (names.rows.find(u => u.id === id) || {}).name || null;
+    const today = new Date().toISOString().slice(0, 10);
+    const summary = OPS.handoffSummary(rowToCase({ ...current, data: mergedData }), { fromName: nameOf(current.assigned_attorney_user_id), toName: nameOf(assignedAttorneyUserId) || 'unassigned', date: today });
+    mergedData.updates = [...(mergedData.updates || []), { date: today, author: 'System', type: 'Handoff', text: summary }];
+  }
+
   const result = await req.db.query(
     `UPDATE cases SET
        matter_no = COALESCE($1, matter_no), client = COALESCE($2, client), type = COALESCE($3, type),
@@ -3276,6 +3469,83 @@ app.patch('/api/cases/:id', async (req, res) => {
   }
   res.json(rowToCase(result.rows[0]));
 });
+
+// ---- Operations features ----------------------------------------------------
+
+// Morning digest, opt-in per person. Off by default; each person chooses.
+app.get('/api/me/digest', async (req, res) => {
+  const r = await req.db.query('SELECT digest_optin FROM users WHERE id = $1 AND org_id = $2', [req.user.sub, req.orgId]).catch(() => ({ rows: [] }));
+  res.json({ optin: !!(r.rows[0] && r.rows[0].digest_optin) });
+});
+app.put('/api/me/digest', async (req, res) => {
+  const optin = !!(req.body && req.body.optin);
+  await req.db.query('UPDATE users SET digest_optin = $1 WHERE id = $2 AND org_id = $3', [optin, req.user.sub, req.orgId]);
+  await audit(req.orgId, req.user?.sub, 'me.digest_optin', 'user', req.user.sub, { optin }, req.ip);
+  res.json({ optin });
+});
+
+// Draft status letter for one matter. A draft for a person to review; nothing is sent.
+app.get('/api/cases/:id/status-letter', async (req, res) => {
+  const r = await req.db.query('SELECT * FROM cases WHERE id = $1 AND org_id = $2', [req.params.id, req.orgId]);
+  const row = r.rows[0];
+  if (!row || (req.user?.role === 'member' && !req.user?.platformAdmin && row.assigned_attorney_user_id !== req.user.sub)) return res.status(404).json({ error: 'Case not found' });
+  const org = await req.db.query('SELECT name FROM organizations WHERE id = $1', [req.orgId]);
+  const text = OPS.statusLetter(rowToCase(row), { orgName: (org.rows[0] || {}).name || '', date: new Date().toISOString().slice(0, 10) });
+  await audit(req.orgId, req.user?.sub, 'case.status_letter', 'case', req.params.id, null, req.ip);
+  res.json({ text });
+});
+
+// Suggests matters for an inbound email. Suggests only; never attaches anything.
+app.post('/api/inbox/suggest-matter', async (req, res) => {
+  try {
+    const result = await scopedCaseQuery(req);
+    const cases = result.rows.map(r => rowToCase(r));
+    res.json({ suggestions: OPS.matchEmailToCases(String((req.body || {}).subject || ''), String((req.body || {}).body || ''), cases) });
+  } catch (e) {
+    res.status(e.statusCode || 500).json({ error: e.message });
+  }
+});
+
+// Bulk reassignment (admin or owner). Each file gets a handoff summary and its own audit entry.
+app.post('/api/cases/bulk-reassign', requireOrgRole('admin'), async (req, res) => {
+  const ids = Array.isArray((req.body || {}).caseIds) ? req.body.caseIds.slice(0, 200).map(String) : [];
+  const toId = (req.body || {}).assignedAttorneyUserId || null;
+  if (!ids.length) return res.status(400).json({ error: 'Choose at least one matter.' });
+  const users = (await req.db.query('SELECT id, name FROM users WHERE org_id = $1', [req.orgId])).rows;
+  if (toId && !users.find(u => u.id === toId)) return res.status(400).json({ error: 'That person is not on your team.' });
+  const nameOf = id => (users.find(u => u.id === id) || {}).name || null;
+  const today = new Date().toISOString().slice(0, 10);
+  let done = 0; const failed = [];
+  for (const id of ids) {
+    try {
+      const cur = (await req.db.query('SELECT * FROM cases WHERE id = $1 AND org_id = $2', [id, req.orgId])).rows[0];
+      if (!cur) { failed.push(id); continue; }
+      if (cur.assigned_attorney_user_id === toId) continue;
+      const data = { ...(cur.data || {}) };
+      const summary = OPS.handoffSummary(rowToCase({ ...cur, data }), { fromName: nameOf(cur.assigned_attorney_user_id), toName: nameOf(toId) || 'unassigned', date: today });
+      data.updates = [...(data.updates || []), { date: today, author: 'System', type: 'Handoff', text: summary }];
+      await req.db.query('UPDATE cases SET assigned_attorney_user_id = $1, data = $2 WHERE id = $3 AND org_id = $4', [toId, JSON.stringify(data), id, req.orgId]);
+      done++;
+    } catch (e) { failed.push(id); }
+  }
+  await audit(req.orgId, req.user?.sub, 'case.bulk_reassign', 'case', null, { count: done, to: toId, failed: failed.length }, req.ip);
+  res.json({ reassigned: done, failed });
+});
+
+// Audit log as a spreadsheet (admin or owner). Optional ?from=YYYY-MM-DD&to=YYYY-MM-DD.
+app.get('/api/audit-log.csv', requireOrgRole('admin'), async (req, res) => {
+  const ok = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ''));
+  const from = ok(req.query.from) ? req.query.from : '2000-01-01';
+  const to = ok(req.query.to) ? req.query.to : '2100-01-01';
+  const r = await req.db.query(`SELECT al.*, u.email AS user_email, u.name AS user_name FROM audit_log al LEFT JOIN users u ON u.id = al.user_id WHERE al.org_id = $1 AND al.created_at >= $2::date AND al.created_at < ($3::date + 1) ORDER BY al.created_at DESC LIMIT 20000`, [req.orgId, from, to]);
+  await audit(req.orgId, req.user?.sub, 'audit.export', 'audit_log', null, { from, to, rows: r.rows.length }, req.ip);
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', 'attachment; filename="audit-log.csv"');
+  res.send(OPS.auditCsv(r.rows));
+});
+
+// Adds the digest column on existing databases (new installs get it from schema.sql).
+pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS digest_optin BOOLEAN NOT NULL DEFAULT false').catch(e => console.error('digest_optin column:', e.message));
 
 app.delete('/api/cases/:id', requireOrgRole('admin'), async (req, res) => {
   const result = await req.db.query('DELETE FROM cases WHERE id = $1 AND org_id = $2 RETURNING id', [req.params.id, req.orgId]);
@@ -3426,12 +3696,6 @@ app.post('/api/approved-counsel', requireOrgRole('admin'), counselTableGuard, as
   if (result.skipped) return res.status(400).json({ error: result.errors[0].reason });
   await audit(req.orgId, req.user?.sub, 'approved_counsel.add', 'organization', req.orgId, { created: result.created, updated: result.updated }, req.ip);
   res.status(201).json(result);
-});
-app.post('/api/approved-counsel/clear', requireOrgRole('admin'), counselTableGuard, async (req, res) => {
-  if (String((req.body && req.body.confirm) || '') !== 'DELETE') return res.status(400).json({ error: 'Type DELETE to confirm.' });
-  const r = await req.db.query('DELETE FROM approved_counsel WHERE org_id = $1', [req.orgId]);
-  await audit(req.orgId, req.user?.sub, 'approved_counsel.clear', 'organization', req.orgId, { deleted: r.rowCount }, req.ip);
-  res.json({ ok: true, deleted: r.rowCount });
 });
 app.delete('/api/approved-counsel/:id', requireOrgRole('admin'), counselTableGuard, async (req, res) => {
   if (!/^[0-9a-f-]{36}$/i.test(req.params.id)) return res.status(400).json({ error: 'Bad id' });
@@ -3599,24 +3863,6 @@ app.post('/api/feed/runs/:id/undo', requireOrgRole('admin'), async (req, res) =>
     res.status(500).json({ error: 'That load could not be undone. Nothing was changed.' });
   }
 });
-app.get('/api/import-batches', requireOrgRole('admin'), async (req, res) => {
-  if (!feedTablesReady) await ensureFeedTables();
-  const runs = await listRuns(req.db, req.orgId, 30);
-  res.json({ batches: runs.filter(r => !r.undoneAt).map(r => ({ id: r.id, n: r.created + r.updated, kind: 'claim feed (' + (r.keyName || r.source || 'load') + ')', at: r.at })) });
-});
-app.post('/api/import-batches/delete', requireOrgRole('admin'), async (req, res) => {
-  const id = String((req.body && req.body.id) || '');
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return res.status(400).json({ error: 'Bad id' });
-  try {
-    const r = await undoRun(req.db, req.orgId, id, req.user?.sub);
-    audit(req.orgId, req.user?.sub, 'claim_feed.undo', 'feed_run', id, { restored: r.restored, removed: r.removed }, req.ip).catch(() => {});
-    res.json({ ok: true, deleted: r.removed, restored: r.restored, skipped: r.skipped.length });
-  } catch (e) {
-    if (e.statusCode) return res.status(e.statusCode).json({ error: e.message });
-    console.error('import batch undo failed:', e.message);
-    res.status(500).json({ error: 'That load could not be undone. Nothing was changed.' });
-  }
-});
 app.get('/api/feed/created-matters', requireOrgRole('admin'), async (req, res) => {
   res.json({ matters: await listFeedCreated(req.db, req.orgId) });
 });
@@ -3643,7 +3889,15 @@ app.get('/api/feed/export-file', requireOrgRole('admin'), async (req, res) => {
 let docTablesReady = false;
 async function ensureDocTables() {
   if (docTablesReady) return true;
-  try { for (const stmt of CASE_DOCUMENTS_DDL) await pool.query(stmt); docTablesReady = true; }
+  try {
+    for (const stmt of CASE_DOCUMENTS_DDL) await pool.query(stmt);
+    await pool.query(`DO $$ BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'case_documents' AND policyname = 'case_documents_firm_read') THEN
+        CREATE POLICY case_documents_firm_read ON case_documents FOR SELECT
+          USING (EXISTS (SELECT 1 FROM case_access ca WHERE ca.case_id = case_documents.case_id AND ca.firm_org_id = current_setting('app.current_org_id', true)::uuid));
+      END IF; END $$`);
+    docTablesReady = true;
+  }
   catch (e) { console.error('Document tables could not be created automatically (run the case_documents block in schema.sql):', e.message); }
   return docTablesReady;
 }
@@ -4229,6 +4483,42 @@ app.post('/api/ai/report-summary', requireFeature('ai_assistant'), async (req, r
 // client state. Same gating as the rest of the AI surface — this is
 // exactly the kind of free-text box that could otherwise be used to
 // replicate paywalled Sentinel analysis in different words.
+// Sentinel chat: a conversational assistant inside the app. It answers
+// questions about the user's own open matters (pulled fresh from the
+// database, same as portfolio-query) and explains where to find things.
+app.post('/api/ai/sentinel-chat', requireFeature('ai_assistant'), async (req, res) => {
+  try {
+    const message = String((req.body && req.body.message) || '').trim().slice(0, 1000);
+    if (!message) return res.status(400).json({ error: 'message is required' });
+    const history = Array.isArray(req.body.history) ? req.body.history.slice(-10) : [];
+    const result = await scopedCaseQuery(req);
+    const cases = result.rows.map(r => filterCaseForViewer(rowToCase(r), req.orgId));
+    const open = cases.filter(c => c.status !== 'Closed');
+    const lines = open.slice(0, 60).map(c => {
+      const s = caseSummaryForAI(c);
+      return `${s.matterNo || c.id}|${s.client}|${s.attorney}|${s.status}|reserve:${s.reserveAmount}`;
+    }).join('\n');
+    const system = 'You are Sentinel, the friendly assistant inside Case Closed, a litigation management app. ' +
+      'Answer briefly (under 120 words). Ground every answer in the matter list you are given; never invent a matter, ' +
+      'amount or date. If the answer is not in the data, say so and suggest where in the app to look. ' +
+      'Screens you can point to: Today, Litigation, Verdict Shield (time-limit demands), All Matters, My Matters, ' +
+      'Claims Desk, Approvals, Calendar, Billing, Executive Shield, Recent Activity, Outside Counsel, Executive Dashboard, ' +
+      'Scorecards, Matters at Risk, Client Reports, Claim Timeline, Reports Hub, My Clients, Email Schedules, Carrier Portal, ' +
+      'Data Import & API, Your ROI.';
+    const transcript = history
+      .filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+      .map(m => (m.role === 'user' ? 'User' : 'Sentinel') + ': ' + m.content.slice(0, 1000))
+      .join('\n');
+    const userPrompt = `OPEN MATTERS (${open.length} total, first 60 shown; matterNo|client|attorney|status|reserve):\n${lines}\n\n` +
+      `CONVERSATION SO FAR:\n${transcript || '(none)'}\n\nUser: ${message}`;
+    const reply = await callClaude(system, userPrompt, 500);
+    await audit(req.orgId, req.user?.sub, 'ai.sentinel_chat', 'case', null, { q: message.slice(0, 200) }, req.ip);
+    res.json({ reply });
+  } catch (e) {
+    res.status(e.statusCode || 500).json({ error: e.message });
+  }
+});
+
 app.post('/api/ai/portfolio-query', requireFeature('ai_assistant'), async (req, res) => {
   try {
     const { query } = req.body || {};
