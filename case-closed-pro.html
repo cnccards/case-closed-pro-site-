@@ -390,12 +390,21 @@ tr.row-link:hover td{background:#EEF3FB;}
   cursor:pointer;color:var(--muted);transition:all .15s var(--ease);
   flex-shrink:0;white-space:nowrap;
 }
+.nav-more-btn{font-weight:600;}
+.nav-more-bg{position:fixed;inset:0;z-index:58;background:transparent;}
+.nav-more-panel{position:absolute;top:100%;right:22px;z-index:60;margin-top:6px;width:min(560px,92vw);background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px rgba(11,30,58,.16);padding:14px 16px 10px;max-height:70vh;overflow-y:auto;}
+.nav-more-h{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--dim);margin:6px 2px 6px;}
+.nav-more-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:6px;}
+.nav-more-item{background:transparent;border:none;border-radius:8px;padding:8px 10px;text-align:left;font-size:12.5px;font-weight:600;color:var(--ink);cursor:pointer;white-space:nowrap;}
+.nav-more-item:hover{background:var(--surf3);}
+.nav-more-item.on{background:var(--pri);color:#fff;}
+.nav-more-item.premium{color:#B45309;}
 .role-tab.premium-tab{color:#B45309;}
 .role-tab.premium-tab:hover:not(.on){background:#FFFBEB;color:#B45309;}
 .role-tab.premium-tab.on{background:#B45309;color:#fff;}
-.role-tab.admin-tab{color:#B45309;}
-.role-tab.admin-tab:hover:not(.on){background:#FFFBEB;color:#B45309;}
-.role-tab.admin-tab.on{background:#B45309;color:#fff;box-shadow:0 2px 6px rgba(180,83,9,.25);}
+.role-tab.admin-tab{color:var(--muted);}
+.role-tab.admin-tab:hover:not(.on){background:var(--surf3);color:var(--ink);}
+.role-tab.admin-tab.on{background:var(--pri);color:#fff;box-shadow:0 2px 6px rgba(11,30,58,.2);}
 .role-tab.on{background:var(--pri);color:#fff;box-shadow:0 2px 6px rgba(11,30,58,.2);}
 .role-tab:hover:not(.on){background:var(--surf3);color:var(--ink);}
 .divider{height:1px;background:var(--line);margin:14px 0;}
@@ -582,6 +591,21 @@ label{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacin
   body.hc-printing:not(.hc-summary) .hc-detail-break{break-before:page;}
   @page{margin:12mm;}
 }
+/* ── Type scale and page header: one source for headings across screens ── */
+:root{--fs-display:28px;--fs-title:17px;--fs-body:13.5px;--fs-meta:12px;--fs-micro:11px;}
+body{line-height:1.5;}
+.page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;padding:4px 0 18px;margin-bottom:22px;border-bottom:1px solid var(--line);}
+.page-head-eyebrow{font-size:var(--fs-micro);color:var(--pri2);font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px;}
+.page-head-title{font-family:var(--serif);font-size:var(--fs-display);font-weight:700;letter-spacing:-.5px;color:var(--ink);line-height:1.15;}
+.page-head-sub{font-size:var(--fs-body);color:var(--muted);margin-top:6px;line-height:1.5;max-width:680px;}
+.page-head-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap;}
+.sh{font-size:var(--fs-micro);}
+.hero-title{font-size:32px;}
+.more-menu{position:relative;display:inline-block;}
+.more-menu summary{list-style:none;cursor:pointer;}
+.more-menu summary::-webkit-details-marker{display:none;}
+.more-pop{position:absolute;z-index:30;top:calc(100% + 6px);left:0;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:var(--sh-lg);padding:6px;display:flex;flex-direction:column;gap:4px;min-width:220px;}
+.more-pop .btn{width:100%;justify-content:flex-start;}
 </style>
 
 </head>
@@ -2272,10 +2296,10 @@ function demoGateV(){
 }
 
 function demoModeBannerV(){
-  return '<div style="background:linear-gradient(90deg,#B45309,#D97706);color:#fff;padding:9px 18px;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;font-size:12.5px;font-weight:600;text-align:center;">' +
+  return '<div style="background:#0B1E3A;color:#fff;padding:9px 18px;border-bottom:1px solid #1A56DB;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;font-size:12.5px;font-weight:600;text-align:center;">' +
     '<span>🔎 You\'re viewing a live demo with sample data — nothing here is a real customer\'s.</span>' +
     '<a href="mailto:sales@cclosed.com?subject=Case%20Closed%20Pro%20Demo%20Request" style="background:#fff;color:#92400E;padding:5px 14px;border-radius:20px;font-weight:700;text-decoration:none;white-space:nowrap;">Talk to Sales →</a>' +
-    '<span style="font-size:10px;opacity:.75;font-weight:500;">build 10/8</span>' +
+    
   '</div>';
 }
 
@@ -2906,23 +2930,32 @@ function saveCaseUpdate(caseId) {
    CARRIER CLIENT PORTAL - Insurance company visibility
    ══════════════════════════════════════════════════════════════════════ */
 
+function pageHeadV(eyebrow, title, sub, actions){
+  return '<div class="page-head"><div>'+(eyebrow?'<div class="page-head-eyebrow">'+eyebrow+'</div>':'')+
+    '<div class="page-head-title">'+title+'</div>'+(sub?'<div class="page-head-sub">'+sub+'</div>':'')+'</div>'+
+    (actions?'<div class="page-head-actions">'+actions+'</div>':'')+'</div>';
+}
+
 function carrierLoginV() {
-  let h = '<div style="display:flex;align-items:center;justify-content:center;height:100vh;background:linear-gradient(135deg, var(--pri2), var(--pri2)dd);">';
-  h += '<div style="background:white;border-radius:12px;padding:40px;width:90%;max-width:400px;box-shadow:0 20px 60px rgba(0,0,0,0.3);">';
-  h += '<div style="text-align:center;margin-bottom:30px;">';
-  h += '<div style="font-size:32px;font-weight:700;margin-bottom:8px;">Carrier Portal</div>';
-  h += '<div style="font-size:13px;color:var(--muted);">Case Closed</div>';
-  h += '</div>';
-  h += '<div class="fld"><label class="lbl">Select Your Company</label>';
-  h += '<select class="inp" id="carrierSelect" style="padding:10px;border:1px solid var(--line);border-radius:6px;font-size:13px;">';
-  h += '<option value="">Choose carrier...</option>';
+  let h = '<div style="min-height:100vh;background:var(--bg);display:flex;flex-direction:column;">';
+  h += '<div style="background:var(--surf);border-bottom:1px solid var(--line);padding:14px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">';
+  h += '<div style="display:flex;align-items:center;gap:10px;"><div class="brand-mark" style="width:28px;height:31px;"></div><div class="serif" style="font-weight:700;font-size:15px;color:var(--ink);">Case Closed</div></div>';
+  h += '<button onclick="st({role:\'today\',carrierId:null})" class="btn btn-out">Back to Case Closed</button></div>';
+  h += '<div style="flex:1;display:flex;align-items:center;justify-content:center;padding:28px 16px;">';
+  h += '<div class="card" style="width:100%;max-width:440px;padding:32px;">';
+  h += '<div class="page-head-eyebrow">Carrier Portal</div>';
+  h += '<div class="page-head-title" style="font-size:24px;">Sign in to your portfolio</div>';
+  h += '<div class="page-head-sub" style="margin-bottom:22px;">See your claims: reserves, billing, and open and closed cases. Read-only.</div>';
+  h += '<div class="fld"><label class="lbl" for="carrierSelect">Your company</label>';
+  h += '<select class="inp" id="carrierSelect" style="width:100%;">';
+  h += '<option value="">Choose your company</option>';
   CUSTOMERS.forEach(c => {
     h += '<option value="'+c.id+'">'+c.name+'</option>';
   });
   h += '</select></div>';
-  h += '<button onclick="carrierLogin()" class="btn btn-pri" style="width:100%;margin-top:20px;">Sign In</button>';
-  h += '<div style="text-align:center;font-size:11px;color:var(--muted);margin-top:20px;">Demo: Select any carrier to view sample data</div>';
-  h += '</div></div>';
+  h += '<button onclick="carrierLogin()" class="btn btn-pri" style="width:100%;margin-top:18px;">Sign in</button>';
+  h += '<div style="font-size:var(--fs-meta);color:var(--muted);margin-top:16px;line-height:1.5;">Demo: choose any company to see sample data. Need access? Contact your Case Closed account manager.</div>';
+  h += '</div></div></div>';
   return h;
 }
 
@@ -2934,14 +2967,8 @@ function carrierPortalV() {
   
   if (!carrier) return '<div style="padding:20px;text-align:center;">No carrier selected</div>';
   
-  let h = '<div style="padding:20px;">';
-  h += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;border-bottom:1px solid var(--line);padding-bottom:15px;">';
-  h += '<div>';
-  h += '<div class="sh">'+esc(carrier.name)+'</div>';
-  h += '<div style="font-size:12px;color:var(--muted);margin-top:4px;">Portfolio Dashboard — Read-only view</div>';
-  h += '</div>';
-  h += '<button onclick="st({role:null,carrierId:null})" class="btn btn-out">Exit Portal</button>';
-  h += '</div>';
+  let h = '<div class="wrap">';
+  h += pageHeadV('Carrier Portal · Read-only', esc(carrier.name), 'Your claims portfolio: reserves, billing, and open and closed cases.', '<button onclick="st({role:null,carrierId:null})" class="btn btn-out">Exit portal</button>');
   
   const totalReserve = carrierCases.reduce((a,c) => a + (c.insurance?.reserveAmount || 0), 0);
   const totalBilled = carrierCases.reduce((a,c) => a + (c.billing?.totalBilled || 0), 0);
@@ -3059,7 +3086,7 @@ function render(){
   else if (S.role === 'executive') html += execV();
   else if (S.role === 'scorecard') html += (S.scorecardDetail ? attorneyDetailV(S.scorecardDetail) : scorecardV());
   else if (S.role === 'reports') html += reportsHubV();
-  else if (S.role === 'attorney') html += myCasesV();
+  else if (S.role === 'attorney') html += isFirmUser() ? firmWorkspaceV() : myCasesV();
   else if (S.role === 'carrier') html += carrierPortalV();
   else if (S.role === 'activity') html += activityHubV();
   else if (S.role === 'billing') html += billingHubV();
@@ -3239,7 +3266,7 @@ function lifecycleV(){
   const g = {}; all.forEach(r => { const k = dims[di][1](r.c); (g[k] = g[k] || []).push(r); });
   const bars = Object.keys(g).filter(k => k !== 'Not recorded').map(k => ({k, n:g[k].length, v:lcAvg(g[k], f), nv:g[k].filter(r => f(r) != null && f(r) >= 0).length})).filter(b => b.v != null && b.nv >= 2).sort((a,b) => b.v - a.v);
   const max = Math.max(base || 0, ...bars.map(b => b.v), 1);
-  let h = '<div class="wrap"><div class="hero"><div class="hero-l"><div class="hero-eyebrow">Lifecycle</div><h1 class="hero-title">Where claims speed up and slow down</h1><p class="hero-sub">Average days for each step, by area, compared with your whole book. Pick a step and a way to group.</p></div></div>';
+  let h = '<div class="wrap"><div class="hero"><div class="hero-l"><div class="hero-eyebrow">Claim Timeline</div><h1 class="hero-title">Where claims speed up and slow down</h1><p class="hero-sub">Average days for each step, by area, compared with your whole book. Pick a step and a way to group.</p></div></div>';
   h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0;">' + LC_METRICS.map(m => '<span class="pill'+(met===m[0]?' on':'')+'" style="cursor:pointer;" onclick="st({lcMetric:\''+m[0]+'\'})">'+esc(m[1])+'</span>').join('') + '</div>';
   h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px;align-items:center;"><span style="font-size:12px;color:var(--muted);">Group by</span>' + dims.map((d,i) => '<span class="pill'+(di===i?' on':'')+'" style="cursor:pointer;" onclick="st({lcDim:'+i+'})">'+esc(d[0])+'</span>').join('') + '</div>';
   if (!bars.length || base == null) return h + '<div class="card" style="padding:18px;font-size:13px;color:var(--muted);">Not enough dates yet. This chart needs at least two matters in a group with both dates for this step. Add dates on a matter&#39;s Key Dates tab, or send them through the claim feed.</div></div>';
@@ -4370,10 +4397,11 @@ function auditV(){
   const L = S.aud ? S.aud.list : [];
   const groups = [['','Everything'],['auth','Sign-ins'],['case','Matters'],['document','Files'],['approval','Approvals'],['claim_feed','Claim feed'],['integration_key','Keys'],['sso','Single sign-on'],['inbound','Email-in']];
   let h = '<div class="wrap" style="padding-top:18px;max-width:1000px;"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-end;"><div><div class="serif" style="font-size:28px;font-weight:700;letter-spacing:-.5px;">Activity log</div><div style="font-size:13px;color:var(--muted);margin-top:4px;max-width:600px;line-height:1.5;">Who did what in your account, newest first. It only shows your own account, and entries cannot be edited.</div></div><button class="btn btn-pri" onclick="audCsv()">Download CSV</button></div>';
+  h += '<div style="text-align:right;margin-top:8px;"><button class="btn btn-out" onclick="downloadAuditCsv()">Download CSV</button></div>';
   h += '<div class="card" style="padding:12px 14px;margin:12px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;"><div><label class="lbl">What</label><select class="inp" onchange="audSet(\'action\',this.value)">'+groups.map(g => '<option value="'+g[0]+'"'+((f.action || '') === g[0] ? ' selected' : '')+'>'+g[1]+'</option>').join('')+'</select></div><div><label class="lbl">From</label><input type="date" class="inp" value="'+escAttr(f.from || '')+'" onchange="audSet(\'from\',this.value)"></div><div><label class="lbl">To</label><input type="date" class="inp" value="'+escAttr(f.to || '')+'" onchange="audSet(\'to\',this.value)"></div></div>';
   if (S.audErr) h += '<div class="alert-bad" style="margin-bottom:10px;">'+esc(S.audErr)+'</div>';
-  if (!S.aud) return h + '<div style="color:var(--muted);font-size:13px;">Loading…</div></div>';
-  if (!L.length) return h + '<div class="card" style="padding:16px;color:var(--muted);font-size:13px;">Nothing logged for those filters.</div></div>';
+  if (!S.aud) return h + '<div style="color:var(--muted);font-size:13px;">Loading activity…</div></div>';
+  if (!L.length) return h + '<div class="card" style="padding:16px;color:var(--muted);font-size:13px;">No entries match these filters. Try a wider date range or clear the filter.</div></div>';
   h += '<div class="card" style="padding:0;overflow-x:auto;"><table><thead><tr><th>When</th><th>Who</th><th>What</th><th>Details</th></tr></thead><tbody>'+L.map(x => { const d = x.detail ? esc(JSON.stringify(x.detail)).slice(0, 160) : ''; return '<tr><td style="white-space:nowrap;">'+esc(feedWhen(x.at))+'</td><td>'+esc(x.user || '—')+'</td><td style="font-weight:600;">'+esc(audLabel(x.action))+'</td><td style="font-size:11.5px;color:var(--muted);">'+d+(x.ip ? '<br><span style="color:var(--dim);">'+esc(x.ip)+'</span>' : '')+'</td></tr>'; }).join('')+'</tbody></table></div>';
   if (S.aud.next) h += '<div style="margin-top:10px;"><button class="btn btn-out" onclick="audLoad(true)">Show older</button></div>';
   return h + '</div>';
@@ -4400,44 +4428,54 @@ function hdr(){
       ['claims','Claims Desk'],
       ['approvals','Approvals'],
       ['calendar','Calendar'],
-      ['activity','Activity Hub'],
+      ['activity','Recent Activity'],
       ['billing','Billing'],
-      ['cdesk','Counsel']
+      ['cdesk','Outside Counsel']
     ]},
     { label:'Insights', items:[
-      ['executive','Executive'],
+      ['executive','Executive Dashboard'],
       ['execvs','🛡 Executive Shield'],
       ['scorecard','Scorecards'],
       ['risk','Matters at Risk'],
       ['creport','Client Reports'],
-      ['lifecycle','Lifecycle'],
+      ['lifecycle','Claim Timeline'],
       ['reports','Reports Hub']
     ]},
     { label:'', items:[
       ['premium','★ Premium Features']
     ]},
     { label:'Admin', items:[
-      ['tpa','Account Executive'],
+      ['tpa','My Clients'],
       ['carrier','Carrier Portal'],
       ['partner','TPA Leadership'],
       ['sched','Email Schedules'],
       ['audit','Activity Log'],
-      ['api','API & Import']
+      ['api','Data Import & API']
     ]}
   ];
   if (S.currentUser?.platformAdmin) groups[groups.length-1].items.push(['admin','⚙ Admin']);
-  groups.push({ label:'', items:[['roi','ROI']] });
+  groups.push({ label:'', items:[['roi','Your ROI']] });
 
   groups.forEach(g => { g.items = g.items.filter(it => userTier() !== 'member' || MEMBER_PAGES.indexOf(it[0]) >= 0); });
   const visGroups = groups.filter(g => g.items.length);
   const btn = ([r, l]) =>
     '<button onclick="'+(r==='admin' ? 'goToAdmin()' : r==='scorecard' ? "st({role:'scorecard',caseId:null,scorecardDetail:null,showWelcome:false})" : "st({role:'"+r+"',caseId:null,showWelcome:false})")+'" class="role-tab'+((S.role===r||(r==='billing'&&(S.role==='review'||S.role==='payables'))||(r==='calendar'&&S.role==='diary'))?' on':'')+(r==='admin'?' admin-tab':'')+(r==='premium'?' premium-tab':'')+'">'+l+(r==='litigation'?attnBadgeV():'')+(r==='demands'?demandBadgeV():'')+'</button>';
 
-  const roleBtns = visGroups.map((g,gi) =>
-    (gi>0 ? '<div class="nav-divider"></div>' : '') +
-
-    g.items.map(btn).join('')
-  ).join('');
+  /* Primary tabs stay in the bar; everything else moves into one "More" menu,
+     grouped the same way, so the bar reads as one clean row. */
+  const PRIMARY = ['today','litigation','demands','matters','attorney','claims','approvals','calendar','billing','execvs'];
+  const allItems = visGroups.reduce((a,g)=>a.concat(g.items), []);
+  const primaryItems = allItems.filter(it => PRIMARY.indexOf(it[0]) >= 0);
+  const moreGroups = visGroups.map(g => ({label:g.label, items:g.items.filter(it => PRIMARY.indexOf(it[0]) < 0)})).filter(g => g.items.length);
+  const moreActive = moreGroups.some(g => g.items.some(it => it[0] === S.role));
+  const roleBtns = primaryItems.map(btn).join('') +
+    (moreGroups.length ? '<button onclick="st({navMore:!S.navMore})" class="role-tab nav-more-btn'+(moreActive?' on':'')+'">More &#9662;</button>' : '');
+  const moreItemBtn = it => '<button class="nav-more-item'+(S.role===it[0]?' on':'')+(it[0]==='premium'?' premium':'')+'" onclick="'+(it[0]==='admin' ? 'goToAdmin()' : it[0]==='scorecard' ? "st({role:'scorecard',caseId:null,scorecardDetail:null,showWelcome:false,navMore:false})" : "st({role:'"+it[0]+"',caseId:null,showWelcome:false,navMore:false})")+'">'+it[1]+'</button>';
+  const morePanel = S.navMore && moreGroups.length
+    ? '<div class="nav-more-bg" onclick="st({navMore:false})"></div><div class="nav-more-panel">'+
+      moreGroups.map(g => (g.label ? '<div class="nav-more-h">'+g.label+'</div>' : '') + '<div class="nav-more-grid">'+g.items.map(moreItemBtn).join('')+'</div>').join('')+
+      '</div>'
+    : '';
 
   return '<div style="background:rgba(255,255,255,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:50;">'+
     '<div class="hdr-top-row" style="padding:12px 22px 10px;display:flex;align-items:center;justify-content:space-between;gap:14px;">'+
@@ -4451,12 +4489,13 @@ function hdr(){
       globalSearchBox()+
       '<div style="display:flex;align-items:center;gap:10px;">'+notifBellHtml()+userMenuHtml()+'</div>'+
     '</div>'+
-    '<div class="nav-row" style="padding:0 22px 12px;display:flex;gap:10px;align-items:center;">'+
-      '<div class="nav-scroll" style="background:var(--surf2);border:1px solid var(--line);border-radius:10px;display:flex;padding:4px;gap:2px;align-items:center;flex-wrap:wrap;">'+roleBtns+'</div>'+
-      (S.role !== 'attorney' && S.role !== 'reports' ? '<button onclick="st({showRpt:true})" class="btn btn-out nav-side-btn">Report Builder</button>' : '')+
-      (viewAsOn() ? '<label style="font-size:11px;color:var(--muted);display:inline-flex;gap:5px;align-items:center;">View as <select class="inp" style="width:auto;font-size:11.5px;padding:4px 6px;" onchange="st({viewAs:this.value,role:\'today\',caseId:null})"><option value="owner"'+(userTier()==="owner"?' selected':'')+'>Owner / admin</option><option value="member"'+(userTier()==="member"?' selected':'')+'>Attorney (member)</option></select></label>' : '')+
+    '<div class="nav-row" style="padding:0 22px 12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;">'+
+      '<div class="nav-scroll" style="background:var(--surf2);border:1px solid var(--line);border-radius:10px;display:flex;padding:4px;gap:2px;align-items:center;flex-wrap:nowrap;flex:1 1 auto;min-width:0;overflow-x:auto;">'+roleBtns+'</div>'+
+      (S.role !== 'attorney' && S.role !== 'reports' ? '<button onclick="st({showRpt:true})" class="btn btn-out nav-side-btn" style="margin-left:auto;">Report Builder</button>' : '')+
+      (DEMO_MODE ? '<label style="font-size:11px;color:var(--muted);display:inline-flex;gap:5px;align-items:center;white-space:nowrap;">View as <select class="inp" style="width:auto;font-size:11.5px;padding:4px 6px;" onchange="st({viewAs:this.value,role:\'today\',caseId:null})"><option value="owner"'+(userTier()==="owner"?' selected':'')+'>Owner / admin</option><option value="member"'+(userTier()==="member"?' selected':'')+'>Attorney (member)</option></select></label>' : '')+
       '<button onclick="st({showAdd:true})" class="btn btn-pri nav-side-btn">+ New Matter</button>'+
     '</div>'+
+    morePanel+
   '</div>';
 }
 
@@ -4878,15 +4917,62 @@ async function submitResetPassword(){
    Shown once right after first sign-in. For the carrier persona,
    the primary path funnels straight to the case-import flow,
    since a new account with zero matters isn't very useful yet. */
+const SENTINEL_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 300" width="72" height="98">    <path d="M110 14 C158 14 186 46 186 100 L186 150 C186 176 170 194 150 200 L140 226 L80 226 L70 200 C50 194 34 176 34 150 L34 100 C34 46 62 14 110 14 Z" fill="#0B1E3A"/>    <path d="M26 108 L58 80 L100 96 L110 100 L120 96 L162 80 L194 108 L168 112 Q140 100 116 112 L110 116 L104 112 Q80 100 52 112 Z" fill="#1A56DB"/>  <path d="M26 108 L58 80 L100 96 L110 100 L120 96 L162 80 L194 108 L168 112 Q140 100 116 112 L110 116 L104 112 Q80 100 52 112 Z" fill="none" stroke="#7FA6F5" stroke-width="2" stroke-linejoin="round"/>    <path d="M58 132 Q82 120 102 130 Q82 146 58 132 Z" fill="#FFFFFF"/>  <path d="M162 132 Q138 120 118 130 Q138 146 162 132 Z" fill="#FFFFFF"/>    <path d="M96 196 L124 196" stroke="#1A56DB" stroke-width="3" stroke-linecap="round"/>    <path d="M84 226 L136 226 L146 240 L74 240 Z" fill="#14305C"/>  <path d="M60 240 Q110 256 160 240 L168 296 L52 296 Z" fill="#0B1E3A" stroke="#14305C" stroke-width="3"/>    <g transform="translate(110 264)">    <path d="M0 -26 L22 -17 L22 2 Q22 20 0 30 Q-22 20 -22 2 L-22 -17 Z" fill="#1A56DB" stroke="#FFFFFF" stroke-width="2.5"/>    <path d="M7.5 -7.5 A11 11 0 1 0 7.5 7.5" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>    <path d="M5 1 L9.5 6 L17 -5" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>  </g></svg>';
+
+function welcomeSentinelV(){
+  const msgs = S.sentMsgs || [];
+  const chips = [['Urgent demands','demands'],['Executive Shield','execvs'],['My calendar','calendar'],['Matters at Risk','matters']];
+  let h = '<div style="border:1px solid var(--line);border-radius:14px;padding:18px 20px;text-align:left;margin:0 auto 22px;max-width:560px;background:#F8FAFC;">';
+  h += '<div style="display:flex;gap:14px;align-items:center;">'+SENTINEL_SVG+'<div><div class="serif" style="font-size:20px;font-weight:700;color:var(--ink);">Sentinel</div><div style="font-size:12.5px;color:var(--muted);">Your Case Closed assistant</div></div></div>';
+  h += '<div style="font-size:13.5px;color:var(--ink);margin-top:12px;line-height:1.55;">Hi, I\'m Sentinel. What can I show you today?</div>';
+  h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">'+chips.map(c => '<button class="btn btn-out" onclick="st({showWelcome:false,role:\''+c[1]+'\'})">'+c[0]+'</button>').join('')+'</div>';
+  msgs.forEach(m => {
+    const mine = m.role === 'user';
+    h += '<div style="margin-top:10px;padding:9px 12px;border-radius:10px;font-size:13px;line-height:1.5;'+(mine?'background:#fff;border:1px solid var(--line);margin-left:40px;':'background:#EEF4FF;margin-right:40px;')+'">'+esc(m.content)+'</div>';
+    if (!mine) {
+      const hits = (CASES || []).filter(c => c.matterNo && m.content.indexOf(c.matterNo) >= 0).slice(0, 5);
+      if (hits.length) h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 0 0;">'+hits.map(c => '<button class="btn btn-out" style="font-size:12px;padding:5px 10px;" onclick="stCase(\''+esc(c.id)+'\')">Open '+esc(c.matterNo)+'</button>').join('')+'</div>';
+    }
+  });
+  if (S.sentBusy) h += '<div style="font-size:12px;color:var(--muted);margin-top:8px;">Sentinel is thinking…</div>';
+  h += '<div style="font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.5;">Sentinel can make mistakes. Confirm every deadline on the matter itself before you act.</div>';
+  h += '<div style="display:flex;gap:8px;margin-top:12px;"><input id="sentInput" class="inp" placeholder="Ask about your matters or where to find something" style="flex:1;" onkeydown="if(event.key===\'Enter\')welcomeSentinelSend()"><button class="btn btn-pri" onclick="welcomeSentinelSend()">Ask</button></div>';
+  h += '</div>';
+  return h;
+}
+
+async function welcomeSentinelSend(){
+  const el = document.getElementById('sentInput');
+  const text = (el ? el.value : '').trim();
+  if (!text || S.sentBusy) return;
+  const history = (S.sentMsgs || []).slice(-10);
+  const msgs = history.concat([{role:'user', content:text}]);
+  st({sentMsgs:msgs, sentBusy:true});
+  let reply;
+  if (DEMO_MODE || !API_BASE) {
+    reply = 'Sentinel answers questions on your live account. In this demo, use the buttons above to open any screen.';
+  } else {
+    try {
+      const data = await apiFetch('/api/ai/sentinel-chat', { method:'POST', body: JSON.stringify({ message:text, history:history }) });
+      reply = data.reply;
+    } catch (e) {
+      reply = 'Sentinel could not answer right now: ' + e.message;
+    }
+  }
+  st({sentMsgs: msgs.concat([{role:'assistant', content: reply}]), sentBusy:false});
+}
+
 function welcomeV(){
   const u = S.currentUser;
   const isCarrier = u.persona !== 'defense';
   let h = '<div class="wrap" style="max-width:680px;padding-top:60px;">';
   h += '<div class="card" style="padding:40px;text-align:center;">';
-  h += '<div style="font-size:34px;margin-bottom:6px;">👋</div>';
+  h += welcomeSentinelV();
+  h += digestPrefV();
   h += '<div class="serif" style="font-size:24px;font-weight:700;color:var(--ink);margin-bottom:10px;">Welcome, '+esc(u.name)+'</div>';
   if (isCarrier) {
     h += '<p style="font-size:13.5px;color:var(--muted);line-height:1.7;max-width:460px;margin:0 auto 26px;">Let\'s get your litigated portfolio into view. Import your currently open matters to unlock the litigation dashboard, closing readiness tracking, and reporting.</p>';
+    h += '<div style="background:#F8FAFC;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:0 auto 22px;max-width:520px;text-align:left;"><div style="font-weight:700;font-size:14px;color:var(--ink);">Not sure where to start? Request a free health check.</div><div style="font-size:13px;color:var(--muted);margin-top:4px;line-height:1.5;">Send us an export of your open cases. We return a report on upcoming deadlines, quiet files, unassigned matters, and reserves, and our team walks you through the results.</div><a href="mailto:sales@cclosed.com?subject=Health%20Check%20request" style="display:inline-block;margin-top:10px;font-size:13px;font-weight:700;color:var(--pri2);">Request your health check &rarr;</a></div>';
     h += '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">';
     h += '<button class="btn btn-pri" style="padding:12px 22px;" onclick="st({showWelcome:false,role:\'api\'})">Import Your Current Cases</button>';
     h += '<button class="btn btn-out" style="padding:12px 22px;" onclick="st({showWelcome:false,role:\'litigation\'})">Skip — Show Me the Dashboard</button>';
@@ -4899,6 +4985,354 @@ function welcomeV(){
   }
   h += '</div></div>';
   return h;
+}
+
+/* ── OPERATIONS: opt-in morning digest, status letter, audit download ── */
+function digestPrefV(){
+  if (S.digestOptin === undefined) { S.digestOptin = null; loadDigestPref(); }
+  const loading = S.digestOptin === null;
+  return '<div style="max-width:560px;margin:0 auto 22px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;">'+
+    '<label style="display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--ink);line-height:1.5;cursor:pointer;">'+
+    '<input type="checkbox" style="margin-top:3px;" '+(S.digestOptin?'checked ':'')+(loading?'disabled ':'')+'onchange="setDigestPref(this.checked)">'+
+    '<span><strong>Email me a morning digest</strong><br><span style="color:var(--muted);">My tasks due today, overdue, and coming up. Off unless you turn it on, and you can turn it off any time.</span></span></label></div>';
+}
+async function loadDigestPref(){
+  try { const d = await apiFetch('/api/me/digest'); st({digestOptin: !!d.optin}); }
+  catch (e) { st({digestOptin: false}); }
+}
+async function setDigestPref(v){
+  st({digestOptin: v});
+  try { await apiFetch('/api/me/digest', {method:'PUT', body: JSON.stringify({optin: v})}); }
+  catch (e) { st({digestOptin: !v}); alert('Could not save your digest setting: ' + e.message); }
+}
+async function draftStatusLetter(id){
+  st({letterFor: id, letterLoad: true, letterText: ''});
+  try { const d = await apiFetch('/api/cases/' + encodeURIComponent(id) + '/status-letter'); window._letterText = d.text; st({letterLoad: false, letterText: d.text}); }
+  catch (e) { st({letterLoad: false, letterText: 'Could not draft the letter: ' + e.message}); }
+}
+function letterBoxV(c){
+  if (S.letterFor !== c.id) return '';
+  if (S.letterLoad) return '<div style="color:var(--muted);font-size:13px;margin-bottom:12px;">Drafting the status letter…</div>';
+  if (!S.letterText) return '';
+  return '<div class="card" style="padding:16px;margin-bottom:14px;">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;"><div style="font-weight:700;font-size:14px;color:var(--ink);">Status letter (draft)</div>'+
+    '<div style="display:flex;gap:8px;"><button class="btn btn-out" onclick="navigator.clipboard && navigator.clipboard.writeText(window._letterText||\'\')">Copy</button><button class="btn btn-out" onclick="st({letterFor:null,letterText:\'\'})">Close</button></div></div>'+
+    '<pre style="white-space:pre-wrap;font-family:inherit;background:#F8FAFC;border:1px solid var(--line);border-radius:10px;padding:14px;font-size:12.5px;line-height:1.55;margin:0;">'+esc(S.letterText)+'</pre>'+
+    '<div style="font-size:11.5px;color:var(--muted);margin-top:8px;">A draft for you to review. Nothing has been sent.</div></div>';
+}
+async function downloadAuditCsv(){
+  try {
+    const r = await fetch(API_BASE + '/api/audit-log.csv', { headers: { Authorization: 'Bearer ' + authToken } });
+    if (!r.ok) throw new Error('Could not export (' + r.status + ')');
+    const blob = await r.blob();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'audit-log.csv'; a.click();
+  } catch (e) { alert(e.message); }
+}
+
+/* ── DEFENSE COUNSEL WORKSPACE (firm users) ───────────────────────
+   Shown to defense firm accounts instead of the carrier's matter list.
+   Every number and document here comes from /api/firm/*, which only
+   returns matters the carrier has shared with this firm. Reserves are
+   never sent to a firm. ───────────────────────────────────────── */
+window._fd = window._fd || {};
+const isFirmUser = () => !!(S.currentUser && S.currentUser.persona === 'defense');
+const fm = n => '$' + Math.round(Number(n) || 0).toLocaleString('en-US');
+const firmAddDays = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+const firmInputStyle = 'width:100%;font-size:13px;padding:10px;border:1px solid var(--line);border-radius:8px;box-sizing:border-box;font-family:inherit;';
+function fdIn(key, placeholder, multi) {
+  const attr = 'oninput="window._fd[\'' + key + '\']=this.value"';
+  const v = window._fd[key] || '';
+  return multi
+    ? '<textarea ' + attr + ' placeholder="' + esc(placeholder) + '" style="' + firmInputStyle + 'min-height:110px;">' + esc(v) + '</textarea>'
+    : '<input ' + attr + ' value="' + esc(v) + '" placeholder="' + esc(placeholder) + '" style="' + firmInputStyle + '">';
+}
+function firmBtn(label, onclick, primary) {
+  return '<button onclick="' + onclick + '" class="btn ' + (primary ? 'btn-pri' : 'btn-out') + '" style="font-size:13px;">' + esc(label) + '</button>';
+}
+function firmCard(inner, extra) {
+  return '<div class="card" style="padding:18px;margin-bottom:14px;' + (extra || '') + '">' + inner + '</div>';
+}
+function firmBudgetV(c) {
+  const b = c.billing || {};
+  const budget = Number(b.budget) || 0, billed = Number(b.totalBilled) || 0;
+  if (!budget) return '<div style="font-size:12.5px;color:var(--muted);">No budget set yet. The carrier sets it.</div>';
+  const pct = Math.round(billed / budget * 100);
+  const col = billed >= budget ? '#B42318' : billed >= budget * 0.85 ? '#B54708' : '#027A48';
+  const note = billed >= budget ? 'Over budget. Talk to the carrier before billing more.' : billed >= budget * 0.85 ? 'Close to budget. Plan the remaining work with the carrier.' : '';
+  return '<div style="font-size:12.5px;margin-bottom:6px;">' + fm(billed) + ' billed of ' + fm(budget) + ' (' + pct + '%)</div>'
+    + '<div style="height:8px;background:#E5E7EB;border-radius:4px;overflow:hidden;"><div style="width:' + Math.min(100, pct) + '%;height:100%;background:' + col + ';"></div></div>'
+    + (note ? '<div style="font-size:11.5px;color:' + col + ';margin-top:6px;">' + esc(note) + '</div>' : '');
+}
+function firmMsgV() {
+  const m = S.firmMsg;
+  if (!m) return '';
+  const col = m.kind === 'ok' ? '#027A48' : '#B42318';
+  return '<div style="padding:12px 14px;border-radius:8px;margin-bottom:14px;background:' + (m.kind === 'ok' ? '#ECFDF3' : '#FEF3F2') + ';color:' + col + ';font-size:13px;">' + esc(m.text) + '</div>';
+}
+function firmOpenTasks(ms) {
+  const out = [];
+  ms.forEach(c => (c.tasks || []).forEach(t => { if (t && !t.done) out.push({ c, t }); }));
+  return out.sort((a, b) => String(a.t.due || '9999').localeCompare(String(b.t.due || '9999')));
+}
+
+async function loadFirm() {
+  S.firmLoading = true;
+  try {
+    const d = await apiFetch('/api/firm/matters');
+    const cal = await apiFetch('/api/firm/calendar');
+    const since = firmLastSeen();
+    firmMarkSeen();
+    st({ firmMatters: d.matters, firmName: d.firm, firmCal: cal.items, firmSince: since, firmLoading: false, firmError: '' });
+  } catch (e) { st({ firmLoading: false, firmError: e.message, firmMatters: S.firmMatters || [] }); }
+}
+function firmSeenKey() { return 'firmSeen:' + ((S.currentUser && (S.currentUser.id || S.currentUser.email)) || 'me'); }
+function firmLastSeen() { try { return localStorage.getItem(firmSeenKey()) || ''; } catch (e) { return ''; } }
+function firmMarkSeen() { try { localStorage.setItem(firmSeenKey(), new Date().toISOString()); } catch (e) {} }
+
+async function loadFirmBills(cid) {
+  try { const d = await apiFetch('/api/firm/matters/' + cid + '/bills'); st({ firmBills: Object.assign({}, S.firmBills || {}, { [cid]: d.bills }) }); }
+  catch (e) { st({ firmMsg: { kind: 'err', text: e.message } }); }
+}
+async function loadFirmDocs(cid) {
+  try { const d = await apiFetch('/api/firm/matters/' + cid + '/documents'); st({ firmDocs: Object.assign({}, S.firmDocs || {}, { [cid]: d }) }); }
+  catch (e) { st({ firmMsg: { kind: 'err', text: e.message } }); }
+}
+async function firmOpen(cid, sub) {
+  st({ firmCaseId: cid, firmSub: sub || 'overview', firmMsg: null, firmCheck: null });
+  if (sub === 'bills') loadFirmBills(cid);
+  if (sub === 'documents') loadFirmDocs(cid);
+}
+async function firmSection(sub) {
+  st({ firmSub: sub, firmMsg: null, firmCheck: null });
+  if (sub === 'bills' && S.firmCaseId) loadFirmBills(S.firmCaseId);
+  if (sub === 'documents' && S.firmCaseId) loadFirmDocs(S.firmCaseId);
+}
+
+async function firmCheckBill(cid) {
+  try {
+    const r = await apiFetch('/api/firm/matters/' + cid + '/bills/check', { method: 'POST', body: JSON.stringify({ format: window._fd.billFormat || 'csv', content: window._fd.billText || '' }) });
+    st({ firmCheck: { caseId: cid, result: r }, firmMsg: null });
+  } catch (e) { st({ firmMsg: { kind: 'err', text: e.message } }); }
+}
+async function firmSubmitBill(cid) {
+  const body = { format: window._fd.billFormat || 'csv', content: window._fd.billText || '', submitterName: (S.currentUser && S.currentUser.name) || '', invoiceNo: window._fd.invNo || '', invoiceDate: window._fd.invDate || '' };
+  try {
+    const r = await apiFetch('/api/firm/matters/' + cid + '/bills', { method: 'POST', body: JSON.stringify(body) });
+    window._fd.billText = ''; window._fd.invNo = ''; window._fd.invDate = '';
+    const w = (r.warnings || []).length;
+    st({ firmCheck: null, firmMsg: { kind: 'ok', text: 'Bill sent. Reference ' + r.reference + (w ? '. ' + w + ' note' + (w > 1 ? 's' : '') + ' for the carrier to see.' : '.') } });
+    loadFirmBills(cid);
+  } catch (e) { st({ firmMsg: { kind: 'err', text: e.message } }); }
+}
+async function firmSendReport(cid) {
+  const kind = window._fd.repKind || 'Status report';
+  try {
+    await apiFetch('/api/firm/matters/' + cid + '/reports', { method: 'POST', body: JSON.stringify({ kind, title: window._fd.repTitle || '', body: window._fd.repBody || '' }) });
+    window._fd.repTitle = ''; window._fd.repBody = '';
+    st({ firmMsg: { kind: 'ok', text: 'Report sent to the carrier.' } });
+    loadFirm();
+  } catch (e) { st({ firmMsg: { kind: 'err', text: e.message } }); }
+}
+async function firmSendAuthority(cid) {
+  try {
+    await apiFetch('/api/firm/matters/' + cid + '/authority-requests', { method: 'POST', body: JSON.stringify({ amount: window._fd.authAmt || '', reasoning: window._fd.authWhy || '' }) });
+    window._fd.authAmt = ''; window._fd.authWhy = '';
+    st({ firmMsg: { kind: 'ok', text: 'Authority request sent. The carrier will review it.' } });
+    loadFirm();
+  } catch (e) { st({ firmMsg: { kind: 'err', text: e.message } }); }
+}
+async function firmRespondTask(cid, tid) {
+  try {
+    await apiFetch('/api/firm/matters/' + cid + '/tasks/' + encodeURIComponent(tid) + '/respond', { method: 'POST', body: JSON.stringify({ response: window._fd['task_' + tid] || '' }) });
+    window._fd['task_' + tid] = '';
+    st({ firmMsg: { kind: 'ok', text: 'Response sent to the claims team.' } });
+    loadFirm();
+  } catch (e) { st({ firmMsg: { kind: 'err', text: e.message } }); }
+}
+async function firmUpload(cid, file) {
+  if (!file) return;
+  try {
+    const url = API_BASE + '/api/firm/matters/' + cid + '/documents?name=' + encodeURIComponent(file.name) + '&type=' + encodeURIComponent(window._fd.docType || 'Other');
+    const r = await fetch(url, { method: 'POST', headers: { Authorization: 'Bearer ' + authToken, 'Content-Type': 'application/octet-stream' }, body: file });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || 'Upload failed');
+    st({ firmMsg: { kind: 'ok', text: 'Uploaded ' + file.name + '.' } });
+    loadFirmDocs(cid);
+  } catch (e) { st({ firmMsg: { kind: 'err', text: e.message } }); }
+}
+async function firmDownload(docId, name) {
+  try {
+    const r = await fetch(API_BASE + '/api/firm/documents/' + encodeURIComponent(docId) + '/download', { headers: { Authorization: 'Bearer ' + authToken } });
+    if (!r.ok) throw new Error('Could not download this file (' + r.status + ')');
+    const blob = await r.blob();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name || 'document'; a.click();
+  } catch (e) { st({ firmMsg: { kind: 'err', text: e.message } }); }
+}
+async function firmDownloadIcs() {
+  try {
+    const r = await fetch(API_BASE + '/api/firm/calendar.ics', { headers: { Authorization: 'Bearer ' + authToken } });
+    if (!r.ok) throw new Error('Could not build the calendar file (' + r.status + ')');
+    const blob = await r.blob();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'matter-dates.ics'; a.click();
+  } catch (e) { st({ firmMsg: { kind: 'err', text: e.message } }); }
+}
+
+function firmTodayV(ms) {
+  let h = '';
+  const open = firmOpenTasks(ms);
+  h += '<div class="serif" style="font-size:20px;font-weight:700;margin-bottom:10px;">Your open items</div>';
+  if (!open.length) h += firmCard('<div style="color:var(--muted);font-size:13px;">Nothing open. You are caught up.</div>');
+  else h += firmCard(open.slice(0, 12).map(({ c, t }) =>
+    '<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;">'
+    + '<div><div style="font-weight:600;">' + esc(t.title || t.text || 'Open item') + '</div><div style="font-size:11.5px;color:var(--muted);">' + esc(c.matterNo) + ' · ' + esc(c.client) + '</div></div>'
+    + '<div style="white-space:nowrap;color:var(--muted);font-size:12px;">' + esc(t.due || 'No due date') + '</div></div>').join(''));
+  const since = (S.firmSince || '').slice(0, 10);
+  h += '<div class="serif" style="font-size:20px;font-weight:700;margin:20px 0 10px;">New since your last visit</div>';
+  if (!since) h += firmCard('<div style="color:var(--muted);font-size:13px;">This is your first visit here. Updates will be listed from your next visit.</div>');
+  else {
+    const news = ms.map(c => ({ c, n: (c.updates || []).filter(u => String(u.date || '').slice(0, 10) > since).length })).filter(x => x.n);
+    h += firmCard(news.length ? news.map(x => '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;"><span>' + esc(x.c.matterNo) + ' · ' + esc(x.c.client) + '</span><span style="color:var(--pri2);font-weight:600;">' + x.n + ' new</span></div>').join('') : '<div style="color:var(--muted);font-size:13px;">No new activity.</div>');
+  }
+  const soon = (S.firmCal || []).filter(x => x.date <= firmAddDays(30));
+  h += '<div class="serif" style="font-size:20px;font-weight:700;margin:20px 0 10px;">Next 30 days</div>';
+  h += firmCard(soon.length ? soon.slice(0, 15).map(x => '<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;"><div><b>' + esc(x.date) + '</b> · ' + esc(x.label) + '</div><div style="color:var(--muted);">' + esc(x.matter || '') + '</div></div>').join('') : '<div style="color:var(--muted);font-size:13px;">No dates in the next 30 days.</div>');
+  return h;
+}
+
+function firmMattersV(ms) {
+  if (!ms.length) return firmCard('<div style="color:var(--muted);font-size:13px;">No matters have been shared with your firm yet.</div>');
+  return '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;">' + ms.map(c => {
+    const open = (c.tasks || []).filter(t => t && !t.done).length;
+    const pendingAuth = (c.authorityRequests || []).filter(a => a.status === 'Pending').length;
+    return firmCard(
+      '<div style="font-weight:700;color:var(--pri2);font-size:13px;">' + esc(c.matterNo) + '</div>'
+      + '<div style="font-size:14px;font-weight:600;margin-top:2px;">' + esc(c.client) + '</div>'
+      + '<div style="font-size:12px;color:var(--muted);margin-bottom:12px;">' + esc(c.carrier || '') + (c.litigationStage ? ' · ' + esc(c.litigationStage) : '') + '</div>'
+      + firmBudgetV(c)
+      + '<div style="font-size:12px;color:var(--muted);margin:12px 0;">' + open + ' open item' + (open === 1 ? '' : 's') + (pendingAuth ? ' · ' + pendingAuth + ' authority request pending' : '') + '</div>'
+      + firmBtn('Open matter', "firmOpen('" + c.id + "','overview')", true),
+      'margin-bottom:0;');
+  }).join('') + '</div>';
+}
+
+function firmMatterHeadV(c) {
+  return '<button onclick="st({firmCaseId:null,firmMsg:null})" class="btn btn-out" style="font-size:12.5px;margin-bottom:12px;">← All matters</button>'
+    + '<div style="font-weight:700;color:var(--pri2);font-size:13px;">' + esc(c.matterNo) + '</div>'
+    + '<div class="serif" style="font-size:22px;font-weight:700;margin-bottom:4px;">' + esc(c.client) + '</div>'
+    + '<div style="font-size:12.5px;color:var(--muted);margin-bottom:14px;">' + esc(c.carrier || '') + ' · ' + esc(c.type || '') + ' · ' + esc(c.status || '') + '</div>';
+}
+const FIRM_SUBS = [['overview', 'Overview'], ['tasks', 'Tasks'], ['bills', 'Bills'], ['reports', 'Reports'], ['authority', 'Authority'], ['documents', 'Documents']];
+function firmSubTabsV(cur) {
+  return '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;">' + FIRM_SUBS.map(([k, l]) =>
+    '<button onclick="firmSection(\'' + k + '\')" style="padding:7px 13px;border-radius:8px;border:1px solid var(--line);font-size:12.5px;font-weight:600;cursor:pointer;background:' + (cur === k ? 'var(--pri2)' : '#fff') + ';color:' + (cur === k ? '#fff' : 'var(--ink)') + ';">' + l + '</button>').join('') + '</div>';
+}
+
+function firmOverviewV(c) {
+  const ev = (S.firmCal || []).filter(x => x.caseId === c.id);
+  const updates = (c.updates || []).slice(0, 10);
+  return firmCard('<div style="font-weight:700;margin-bottom:10px;">Budget</div>' + firmBudgetV(c))
+    + firmCard('<div style="font-weight:700;margin-bottom:10px;">Dates</div>' + (ev.length ? ev.map(x => '<div style="font-size:13px;padding:6px 0;border-bottom:1px solid var(--line);"><b>' + esc(x.date) + '</b> · ' + esc(x.label) + '</div>').join('') : '<div style="color:var(--muted);font-size:13px;">No dates on file.</div>')
+      + '<div style="margin-top:12px;">' + firmBtn('Download calendar file (.ics)', 'firmDownloadIcs()', false) + '</div>')
+    + firmCard('<div style="font-weight:700;margin-bottom:10px;">Recent activity</div>' + (updates.length ? updates.map(u => '<div style="font-size:13px;padding:8px 0;border-bottom:1px solid var(--line);"><div style="font-size:11.5px;color:var(--muted);">' + esc(u.date || '') + ' · ' + esc(u.type || '') + '</div>' + esc(String(u.text || '').slice(0, 400)) + '</div>').join('') : '<div style="color:var(--muted);font-size:13px;">No activity yet.</div>'));
+}
+
+function firmTasksV(c) {
+  const open = (c.tasks || []).filter(t => t && !t.done);
+  if (!open.length) return firmCard('<div style="color:var(--muted);font-size:13px;">No open tasks on this matter.</div>');
+  return open.map(t => firmCard(
+    '<div style="font-weight:600;font-size:14px;">' + esc(t.title || t.text || 'Open item') + '</div>'
+    + '<div style="font-size:12px;color:var(--muted);margin:4px 0 10px;">Due ' + esc(t.due || 'not set') + '</div>'
+    + fdIn('task_' + t.id, 'Write your response to the claims team', true)
+    + '<div style="margin-top:10px;">' + firmBtn('Send response', "firmRespondTask('" + c.id + "','" + esc(String(t.id)) + "')", true) + '</div>')).join('');
+}
+
+function firmBillsV(c) {
+  const chk = S.firmCheck && S.firmCheck.caseId === c.id ? S.firmCheck.result : null;
+  let h = firmCard(
+    '<div style="font-weight:700;margin-bottom:4px;">Send a bill</div>'
+    + '<div style="font-size:12px;color:var(--muted);margin-bottom:12px;">Paste a CSV or LEDES 1998B file. We check it here first, so the carrier gets clean bills. Plain text cannot be checked.</div>'
+    + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">'
+    + '<div><label class="lbl">Format</label><select onchange="window._fd.billFormat=this.value" style="' + firmInputStyle + '"><option value="csv"' + ((window._fd.billFormat || 'csv') === 'csv' ? ' selected' : '') + '>CSV</option><option value="ledes"' + (window._fd.billFormat === 'ledes' ? ' selected' : '') + '>LEDES 1998B</option></select></div>'
+    + '<div><label class="lbl">Invoice number</label>' + fdIn('invNo', 'e.g. 4481') + '</div>'
+    + '<div><label class="lbl">Invoice date</label><input type="date" oninput="window._fd.invDate=this.value" value="' + esc(window._fd.invDate || '') + '" style="' + firmInputStyle + '"></div></div>'
+    + fdIn('billText', 'Paste the bill here', true)
+    + '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">' + firmBtn('Check bill', "firmCheckBill('" + c.id + "')", false)
+    + (chk && chk.precheck.ok ? firmBtn('Send to carrier', "firmSubmitBill('" + c.id + "')", true) : '') + '</div>');
+  if (chk) {
+    const p = chk.precheck;
+    h += firmCard(
+      '<div style="font-weight:700;margin-bottom:8px;">Check result: ' + p.totals.lines + ' lines, ' + p.totals.hours + ' hours, ' + fm(p.totals.amount) + '</div>'
+      + (p.blocking.length ? '<div style="color:#B42318;font-size:13px;margin-bottom:8px;"><b>Fix before sending:</b>' + p.blocking.map(x => '<div>' + (x.lineId ? esc(x.lineId) + ': ' : '') + esc(x.message) + '</div>').join('') + '</div>' : '')
+      + (p.warnings.length ? '<div style="color:#B54708;font-size:13px;"><b>Check these (you can still send):</b>' + p.warnings.map(x => '<div>' + (x.lineId ? esc(x.lineId) + ': ' : '') + esc(x.message) + '</div>').join('') + '</div>' : '')
+      + (p.ok && !p.warnings.length ? '<div style="color:#027A48;font-size:13px;">No problems found.</div>' : ''));
+  }
+  const list = (S.firmBills || {})[c.id];
+  h += firmCard('<div style="font-weight:700;margin-bottom:10px;">Bills sent for this matter</div>' + (list === undefined ? '<div style="color:var(--muted);font-size:13px;">Loading…</div>' : !list.length ? '<div style="color:var(--muted);font-size:13px;">None yet.</div>' : list.map(b =>
+    '<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;"><div><b>' + esc(b.reference) + '</b>' + (b.invoiceNo ? ' · invoice ' + esc(b.invoiceNo) : '') + '<div style="font-size:11.5px;color:var(--muted);">' + esc(String(b.createdAt || '').slice(0, 10)) + (b.reviewNote ? ' · ' + esc(b.reviewNote) : '') + '</div></div><div style="color:var(--muted);">' + esc(b.status) + '</div></div>').join('')));
+  return h;
+}
+
+function firmReportsV(c) {
+  const reports = (c.updates || []).filter(u => u.type === 'Counsel report').slice(0, 8);
+  return firmCard(
+    '<div style="font-weight:700;margin-bottom:10px;">Send a report to the carrier</div>'
+    + '<div style="display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-bottom:10px;">'
+    + '<div><label class="lbl">Type</label><select onchange="window._fd.repKind=this.value" style="' + firmInputStyle + '">'
+    + ['Status report', 'Evaluation', 'Settlement recommendation', 'Other'].map(k => '<option' + ((window._fd.repKind || 'Status report') === k ? ' selected' : '') + '>' + k + '</option>').join('') + '</select></div>'
+    + '<div><label class="lbl">Title</label>' + fdIn('repTitle', 'e.g. Post-deposition evaluation') + '</div></div>'
+    + fdIn('repBody', 'Where the case stands, what changed, and what you recommend', true)
+    + '<div style="margin-top:10px;">' + firmBtn('Send report', "firmSendReport('" + c.id + "')", true) + '</div>')
+    + firmCard('<div style="font-weight:700;margin-bottom:10px;">Reports sent</div>' + (reports.length ? reports.map(u => '<div style="font-size:13px;padding:8px 0;border-bottom:1px solid var(--line);"><div style="font-size:11.5px;color:var(--muted);">' + esc(u.date || '') + ' · ' + esc(u.author || '') + '</div>' + esc(String(u.text || '').slice(0, 300)) + '</div>').join('') : '<div style="color:var(--muted);font-size:13px;">None yet.</div>'));
+}
+
+function firmAuthorityV(c) {
+  const list = (c.authorityRequests || []).slice().reverse();
+  return firmCard(
+    '<div style="font-weight:700;margin-bottom:4px;">Request settlement authority</div>'
+    + '<div style="font-size:12px;color:var(--muted);margin-bottom:12px;">The carrier reviews and decides. You will see the decision here.</div>'
+    + '<div style="display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-bottom:10px;"><div><label class="lbl">Amount requested</label>' + fdIn('authAmt', 'e.g. 75000') + '</div><div><label class="lbl">Why</label>' + fdIn('authWhy', 'Why this amount is right for this case', false) + '</div></div>'
+    + '<div>' + firmBtn('Send request', "firmSendAuthority('" + c.id + "')", true) + '</div>')
+    + firmCard('<div style="font-weight:700;margin-bottom:10px;">Your requests</div>' + (list.length ? list.map(a => '<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;"><div><b>' + fm(a.amountRequested) + '</b> · ' + esc(a.date || '') + '<div style="font-size:12px;color:var(--muted);">' + esc(String(a.reasoning || '').slice(0, 200)) + '</div></div><div style="color:var(--muted);">' + esc(a.status || 'Pending') + (a.approvedAmount ? ' · approved ' + fm(a.approvedAmount) : '') + '</div></div>').join('') : '<div style="color:var(--muted);font-size:13px;">None yet.</div>'));
+}
+
+function firmDocsV(c) {
+  const d = (S.firmDocs || {})[c.id];
+  const types = (d && d.types) || ['Pleading', 'Correspondence', 'Discovery', 'Medical', 'Expert', 'Policy', 'Invoice', 'Photo', 'Other'];
+  let h = firmCard(
+    '<div style="font-weight:700;margin-bottom:10px;">Upload a file to this matter</div>'
+    + '<div style="display:grid;grid-template-columns:1fr 2fr;gap:10px;align-items:end;">'
+    + '<div><label class="lbl">Type</label><select onchange="window._fd.docType=this.value" style="' + firmInputStyle + '">' + types.map(t => '<option' + ((window._fd.docType || 'Other') === t ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select></div>'
+    + '<div><input type="file" onchange="firmUpload(\'' + c.id + '\', this.files[0])" style="font-size:13px;"></div></div>'
+    + '<div style="font-size:11.5px;color:var(--muted);margin-top:8px;">Files are stored for this matter only. The carrier can see them.</div>');
+  if (d === undefined) return h + firmCard('<div style="color:var(--muted);font-size:13px;">Loading…</div>');
+  h += firmCard('<div style="font-weight:700;margin-bottom:10px;">Files on this matter</div>' + (d.documents.length ? d.documents.map(x => '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px;"><div><b>' + esc(x.name) + '</b><div style="font-size:11.5px;color:var(--muted);">' + esc(x.type) + ' · ' + esc(String(x.createdAt || '').slice(0, 10)) + ' · ' + esc(x.uploadedBy || '') + '</div></div>' + firmBtn('Download', "firmDownload('" + x.id + "','" + esc(x.name).replace(/'/g, '') + "')", false) + '</div>').join('') : '<div style="color:var(--muted);font-size:13px;">No files yet.</div>'));
+  return h;
+}
+
+function firmWorkspaceV() {
+  if (!S.firmMatters && !S.firmLoading) loadFirm();
+  let h = '<div style="max-width:1100px;margin:0 auto;padding:22px 20px 60px;">';
+  h += '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:16px;">'
+    + '<div><div class="serif" style="font-size:24px;font-weight:700;">' + esc(S.firmName || 'Your firm') + '</div><div style="font-size:12px;color:var(--muted);">Matters shared with your firm</div></div>'
+    + '<div style="display:flex;gap:8px;">' + firmBtn('Sign out', 'logout()', false) + '</div></div>';
+  if (S.firmError) h += '<div style="padding:12px 14px;border-radius:8px;margin-bottom:14px;background:#FEF3F2;color:#B42318;font-size:13px;">' + esc(S.firmError) + '</div>';
+  if (S.firmLoading && !S.firmMatters) return h + '<div style="color:var(--muted);">Loading your matters…</div></div>';
+  h += firmMsgV();
+  const ms = S.firmMatters || [];
+  if (S.firmCaseId) {
+    const c = ms.find(x => x.id === S.firmCaseId);
+    if (!c) return h + '<div style="color:var(--muted);">That matter is no longer shared with your firm.</div></div>';
+    const sub = S.firmSub || 'overview';
+    const body = { overview: firmOverviewV, tasks: firmTasksV, bills: firmBillsV, reports: firmReportsV, authority: firmAuthorityV, documents: firmDocsV }[sub](c);
+    return h + firmMatterHeadV(c) + firmSubTabsV(sub) + body + '</div>';
+  }
+  const tabs = [['today', 'Today'], ['matters', 'Matters'], ['calendar', 'Calendar']];
+  const tab = S.firmTab || 'today';
+  h += '<div style="display:flex;gap:6px;margin-bottom:18px;">' + tabs.map(([k, l]) => '<button onclick="st({firmTab:\'' + k + '\',firmMsg:null})" style="padding:9px 16px;border-radius:8px;border:1px solid var(--line);font-size:13px;font-weight:600;cursor:pointer;background:' + (tab === k ? 'var(--pri2)' : '#fff') + ';color:' + (tab === k ? '#fff' : 'var(--ink)') + ';">' + l + '</button>').join('') + '</div>';
+  if (tab === 'today') h += firmTodayV(ms);
+  else if (tab === 'matters') h += firmMattersV(ms);
+  else h += firmCard('<div style="font-weight:700;margin-bottom:10px;">Every date on your matters</div>' + ((S.firmCal || []).length ? (S.firmCal || []).map(x => '<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;"><div><b>' + esc(x.date) + '</b> · ' + esc(x.label) + '</div><div style="color:var(--muted);">' + esc(x.matter || '') + '</div></div>').join('') : '<div style="color:var(--muted);font-size:13px;">No dates on file yet.</div>') + '<div style="margin-top:12px;">' + firmBtn('Download calendar file (.ics)', 'firmDownloadIcs()', true) + '</div>');
+  return h + '</div>';
 }
 
 /* ── LITIGATION DASHBOARD (Carrier-grade) ──── */
@@ -5106,6 +5540,11 @@ const DEMAND_METHODS = ['Certified mail','Email','Fax','Hand delivery','Overnigh
 function demandToday(){ return new Date().toLocaleDateString('en-CA', {timeZone:'America/New_York'}); }
 function demandDaysBetween(a, b){ const x = Date.parse(a+'T00:00:00Z'), y = Date.parse(b+'T00:00:00Z'); return (isFinite(x) && isFinite(y)) ? Math.round((y-x)/864e5) : null; }
 function demandEff(d){ return (d.extendedDeadline || d.deadline || '').slice(0,10); }
+function demandDateNice(iso){
+  if (!iso) return '';
+  const dt = new Date(iso + 'T12:00:00');
+  return isNaN(dt) ? iso : dt.toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric', year:'numeric'});
+}
 function demandsOf(c){ return Array.isArray(c.timeLimitDemands) ? c.timeLimitDemands : []; }
 /* ── Hour-level deadlines. A demand has a date, a time of day and a time zone. If the letter gives no
    time we assume 5:00 PM Eastern and say so on screen, so the clock is never kinder than the letter. ── */
@@ -5844,7 +6283,7 @@ function demandDeskRowV(r){
   let h = '<div class="card" style="padding:11px 14px;margin-bottom:8px;border-left:5px solid '+tone.bd+';'+(r.left<0?'background:#FFF1F2;':'')+'">';
   h += '<div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;"><div style="flex:1;min-width:230px;">';
   h += '<div style="font-weight:800;font-size:14px;cursor:pointer;" onclick="stCase(\''+mid+'\',\'demands\')">'+esc(c.client)+' <span style="font-weight:500;color:var(--dim);font-size:11.5px;">'+esc(c.matterNo||c.id)+(d.state?' · '+esc(d.state):'')+'</span></div>';
-  h += '<div style="font-size:12.5px;margin-top:2px;"><strong>Respond by '+esc(demandEff(d))+' '+esc(demandTimeLabel(d))+'</strong>'+(d.demandAmount?' · demand '+fM(d.demandAmount):'')+(d.policyLimits?' · limits '+fM(d.policyLimits):'')+'</div>';
+  h += '<div style="font-size:12.5px;margin-top:2px;"><strong>Respond by '+esc(demandDateNice(demandEff(d)))+' '+esc(demandTimeLabel(d))+'</strong>'+(d.demandAmount?' · demand '+fM(d.demandAmount):'')+(d.policyLimits?' · limits '+fM(d.policyLimits):'')+'</div>';
   h += teamLineV(c);
   if (role) h += '<div style="font-size:11.5px;color:var(--pri2);font-weight:700;margin-top:2px;">'+role+'</div>';
   h += demandAckLineV(c, d);
@@ -5856,9 +6295,11 @@ function demandDeskRowV(r){
   h += '</div><div style="text-align:right;">'+demandPillV(r.left, r.hrs)+'</div></div>';
   h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">'+
     '<button class="btn btn-pri" onclick="openDemandPanel(\''+mid+'\',\''+did+'\',\'response\')">Record response</button>'+
+    '<button class="btn btn-out" onclick="stCase(\''+mid+'\',\'demands\')">Open matter</button>'+
+    '<details class="more-menu"><summary class="btn btn-out">More actions &#9662;</summary><div class="more-pop">'+
     '<button class="btn btn-out" onclick="openDemandPanel(\''+mid+'\',\''+did+'\',\'extension\')">Extension granted</button>'+
     '<button class="btn btn-out" onclick="openDemandPanel(\''+mid+'\',\''+did+'\',\'clarify\')">Clarification sent</button>'+
-    '<button class="btn btn-out" onclick="stCase(\''+mid+'\',\'demands\')">Open matter</button></div>';
+    '</div></details></div>';
   h += demandPanelV(c, d);
   return h + '</div>';
 }
@@ -8701,7 +9142,7 @@ function partV(){
   h += '<div style="display:flex;gap:28px;flex-wrap:wrap;align-items:center;">';
   h += '<div style="text-align:center;">'+miniGauge(winRate, winRate>=60?'#059669':'#B45309')+'<div class="serif" style="font-size:20px;font-weight:700;color:'+(winRate>=60?'var(--green)':'var(--gold)')+';margin-top:-46px;position:relative;">'+winRate+'%</div><div style="font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-top:10px;">Win Rate</div></div>';
   h += '<div style="text-align:center;">'+miniGauge(avgCCI, cciColor(avgCCI))+'<div class="serif" style="font-size:20px;font-weight:700;color:'+cciColor(avgCCI)+';margin-top:-46px;position:relative;">'+avgCCI+'</div><div style="font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-top:10px;">Portfolio CCI</div></div>';
-  h += '<div><div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:3px;">Closed Matters</div><div class="serif" style="font-size:30px;font-weight:700;">'+closedForOutcomes.length+'</div></div>';
+  h += '<div><div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:3px;">Closed Matters</div><div class="serif" style="font-size:28px;font-weight:700;">'+closedForOutcomes.length+'</div></div>';
   h += '</div>';
   h += '<div style="font-size:9.5px;color:var(--dim);margin-top:12px;">This is the evidence a renewal conversation runs on — outcomes, not just activity.</div>';
   h += '</div>';
@@ -8745,8 +9186,8 @@ function partV(){
     h += '<div class="card" style="border-left:3px solid var(--gold);">';
     h += '<div class="sh"><span>⏱ Deadline Risk — Portfolio-Wide</span></div>';
     h += '<div style="display:flex;gap:28px;flex-wrap:wrap;">';
-    h += '<div><div class="serif" style="font-size:24px;font-weight:700;color:'+(solDue.length?'var(--red)':'var(--green)')+';">'+solDue.length+'</div><div style="font-size:10px;color:var(--muted);">SOL inside 90 days, any client</div></div>';
-    h += '<div><div class="serif" style="font-size:24px;font-weight:700;color:'+(missingSol.length?'var(--gold)':'var(--green)')+';">'+missingSol.length+'</div><div style="font-size:10px;color:var(--muted);">Open matters missing an SOL date</div></div>';
+    h += '<div><div class="serif" style="font-size:28px;font-weight:700;color:'+(solDue.length?'var(--red)':'var(--green)')+';">'+solDue.length+'</div><div style="font-size:10px;color:var(--muted);">SOL inside 90 days, any client</div></div>';
+    h += '<div><div class="serif" style="font-size:28px;font-weight:700;color:'+(missingSol.length?'var(--gold)':'var(--green)')+';">'+missingSol.length+'</div><div style="font-size:10px;color:var(--muted);">Open matters missing an SOL date</div></div>';
     h += '</div></div>';
   }
 
@@ -9334,7 +9775,7 @@ function execGlanceV(){
     ['Portfolio CCI', fa.les ? Math.round(open.reduce((s,c)=>s+cci(c),0)/Math.max(open.length,1)) : 0, cciColor(Math.round(open.reduce((s,c)=>s+cci(c),0)/Math.max(open.length,1)))]
   ];
   outcomeStats.forEach(([l,v,c]) => {
-    h += '<div><div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:3px;">'+l+'</div><div class="serif" style="font-size:24px;font-weight:700;color:'+c+';">'+v+'</div></div>';
+    h += '<div><div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:3px;">'+l+'</div><div class="serif" style="font-size:28px;font-weight:700;color:'+c+';">'+v+'</div></div>';
   });
   h += '</div></div>';
 
@@ -9549,7 +9990,7 @@ function execFinancialV(){
   const payColors = {Current:'var(--green)', Overdue:'var(--red)', Pending:'var(--gold)', Disputed:'#B45309'};
   h += '<div style="display:flex;gap:16px;flex-wrap:wrap;">';
   Object.entries(payStatus).forEach(([s,ct]) => {
-    h += '<div style="text-align:center;padding:12px 18px;background:var(--surf2);border-radius:9px;"><div class="serif" style="font-size:24px;font-weight:700;color:'+(payColors[s]||'var(--ink)')+';">'+ct+'</div><div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;">'+esc(s)+'</div></div>';
+    h += '<div style="text-align:center;padding:12px 18px;background:var(--surf2);border-radius:9px;"><div class="serif" style="font-size:28px;font-weight:700;color:'+(payColors[s]||'var(--ink)')+';">'+ct+'</div><div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;">'+esc(s)+'</div></div>';
   });
   h += '</div></div>';
   return h;
@@ -11197,7 +11638,7 @@ function activityHubV(){
   const typeColors = {'Status Update':'#1F4E8C','Filing':'#5B21B6','Court Order':'#B91C1C','Settlement':'#047857','Discovery':'#0891B2','Billing':'#B45309','Compliance':'#9D174D','Coverage':'#6B4226','Mediation Result':'#7C2D12','Deposition':'#1E40AF','Case Opened':'#059669','Task Completed':'#475569'};
 
   let h = '<div class="wrap">';
-  h += '<div class="hero"><div class="hero-l"><div class="hero-eyebrow">Activity Hub</div>';
+  h += '<div class="hero"><div class="hero-l"><div class="hero-eyebrow">Recent Activity</div>';
   h += '<h1 class="hero-title">Cross-Matter Activity Feed</h1>';
   h += '<p class="hero-sub">'+filtered.length+' of '+allActivity.length+' activities · Real-time updates across all cases</p></div>';
   h += '<div class="hero-r"><button class="btn btn-pri" onclick="st({showScheduleTaskModal:true})">+ Schedule Task</button></div></div>';
@@ -13156,7 +13597,7 @@ function hcReportV(r){
 
   // Header
   h += '<div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:6px;border-bottom:3px solid #0B1220;padding-bottom:8px;">';
-  h += '<div><div class="serif" style="font-size:24px;font-weight:700;line-height:1.15;">Sentinel Health Check</div><div style="font-size:13px;color:var(--muted);margin-top:2px;">Prepared for '+name+' · '+esc(R.generatedAt)+' · '+plural(R.matterCount,'open matter')+' reviewed</div></div>';
+  h += '<div><div class="serif" style="font-size:28px;font-weight:700;line-height:1.15;">Sentinel Health Check</div><div style="font-size:13px;color:var(--muted);margin-top:2px;">Prepared for '+name+' · '+esc(R.generatedAt)+' · '+plural(R.matterCount,'open matter')+' reviewed</div></div>';
   h += '<div style="font-size:11px;color:var(--dim);">Case Closed</div></div>';
 
   // Score and findings
@@ -14310,7 +14751,7 @@ function cdeskV(forceTab){
   cdLoadSplit();
   const tab = forceTab || S.cdTab2 || 'defense', open = acctScope().filter(cdOpenCase);
   let h = '<div class="wrap" style="padding-top:18px;padding-bottom:0;">';
-  h += '<div class="serif" style="font-size:28px;font-weight:700;letter-spacing:-.5px;">Counsel</div><div style="font-size:13px;color:var(--muted);margin:4px 0 12px;max-width:780px;line-height:1.6;">Defense firms, plaintiff firms, counsel reports, approvals and budgets, in one place.</div>';
+  h += '<div class="serif" style="font-size:28px;font-weight:700;letter-spacing:-.5px;">Outside Counsel</div><div style="font-size:13px;color:var(--muted);margin:4px 0 12px;max-width:780px;line-height:1.6;">Defense firms, plaintiff firms, counsel reports, approvals and budgets, in one place.</div>';
   h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px;">'+cdTabsList(open).map(([k, l]) => '<span class="pill'+(tab === k ? ' on' : '')+'" onclick="st({role:\'cdesk\',cdTab2:\''+k+'\',caseId:null,showWelcome:false})">'+l+'</span>').join('')+'</div></div>';
   if (tab === 'defense') return h + dcScoreV() + '<div class="wrap" style="padding-top:0;"><div class="serif" style="font-size:20px;font-weight:700;margin:6px 0;">Scores from bills, budgets and reports</div>' + cdScoresV(open) + '</div>';
   if (tab === 'plaintiff') return h + plaintiffV();
@@ -14406,7 +14847,8 @@ function ws(){
 
 /* ── TAB: OVERVIEW ─────────────────────────────────────── */
 function tabOverview(c){
-  let h = '<div class="grid-3">';
+  let h = '<div style="display:flex;justify-content:flex-end;margin-bottom:10px;"><button class="btn btn-out" onclick="draftStatusLetter(\''+esc(c.id)+'\')">Draft status letter</button></div>' + letterBoxV(c);
+  h += '<div class="grid-3">';
   h += '<div class="kpi"><div class="kpi-l">Matter Value</div><div class="kpi-v">'+fV(c.value)+'</div></div>';
   h += '<div class="kpi"><div class="kpi-l">Reserve</div><div class="kpi-v" style="color:var(--gold);">'+fV(c.insurance.reserveAmount)+'</div></div>';
   h += '<div class="kpi"><div class="kpi-l">Days Open</div><div class="kpi-v">'+daysOpen(c)+'</div></div>';
