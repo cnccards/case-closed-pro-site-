@@ -21,6 +21,7 @@ export const PERIODS = ['last_month', 'last_30', 'last_7', 'month_to_date'];
 export const KINDS = {
   digest: { label: 'Executive briefing', who: 'list', blurb: 'The Sentinel Digest: a plain-English briefing on the whole portfolio.' },
   alerts: { label: 'Needs-attention alerts', who: 'people', blurb: 'Each person gets what needs them; managers get the whole portfolio. Skipped on days with nothing to report.' },
+  my_digest: { label: 'Morning digest (opt-in)', who: 'people', blurb: 'Each person who has chosen to get it receives their own tasks due today, overdue and coming up. Anyone who has not opted in receives nothing.' },
   diary: { label: 'Task reminders', who: 'people', blurb: 'Each person gets their own overdue, due-today and coming-up tasks. Skipped on days with nothing due.' },
   risk: { label: 'Matters at risk', who: 'list', blurb: 'Open matters that score high or watch on the early-warning checklist, with the reasons.' },
   feed_summary: { label: 'Claim feed summary', who: 'list', blurb: 'What the claim feed or uploads loaded since the last summary, including failures. Also tells you when nothing arrived.' },
@@ -113,7 +114,7 @@ export function makeScheduler(deps) {
   const log = deps.log || console;
 
   async function usersOf(client, orgId) {
-    return (await client.query('SELECT id, email, name, role FROM users WHERE org_id = $1 AND is_active = true', [orgId])).rows;
+    return (await client.query('SELECT id, email, name, role, digest_optin FROM users WHERE org_id = $1 AND is_active = true', [orgId])).rows;
   }
   async function casesOf(client, orgId) {
     return (await client.query('SELECT * FROM cases WHERE org_id = $1', [orgId])).rows.map(deps.rowToCase);
@@ -134,6 +135,13 @@ export function makeScheduler(deps) {
         const msgs = await deps.legacy.alertMessages(client, org);
         if (!msgs.length && p.sendEmpty) return { messages: (await usersOf(client, org.id)).filter(u => u.role === 'owner' || u.role === 'admin').map(u => ({ to: u.email, subject: `All clear — ${org.name}`, text: `Hi ${u.name || 'there'},\n\nNothing needs attention across ${org.name} today.\n` })), note: '' };
         return { messages: msgs, note: msgs.length ? '' : 'Nothing needed attention.' };
+      }
+      case 'my_digest': {
+        // Only people who opted in. Each one gets only their own tasks.
+        const optedIn = (await usersOf(client, org.id)).filter(u => u.digest_optin);
+        if (!optedIn.length) return { messages: [], note: 'Nobody has opted in to the morning digest.' };
+        const m = buildDiaryMessages(await casesOf(client, org.id), optedIn, et.date, org.name, appUrl, Number.isInteger(p.lookahead) ? p.lookahead : 3);
+        return { messages: m, note: m.length ? '' : 'Nothing due for anyone who opted in.' };
       }
       case 'diary': {
         const m = buildDiaryMessages(await casesOf(client, org.id), await usersOf(client, org.id), et.date, org.name, appUrl, Number.isInteger(p.lookahead) ? p.lookahead : 3);
