@@ -4,7 +4,7 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>Case Closed — Carrier-Grade Litigation Intelligence</title>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700;9..144,900&family=Inter+Tight:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 
 <!-- BLOCKER 7: Monitoring with Sentry (Error Tracking) -->
 <script>
@@ -29,19 +29,19 @@
 <style>
 :root{
   /* Premium legal-tech palette */
-  --ink:#0A0F1A;
-  --ink2:#1B2538;
-  --muted:#64748B;
-  --dim:#94A3B8;
-  --line:#E2E8F0;
-  --line2:#CBD5E1;
-  --bg:#F0F3F8;
+  --ink:#0F172A;
+  --ink2:#1F2937;
+  --muted:#6B7280;
+  --dim:#9CA3AF;
+  --line:#E5E7EB;
+  --line2:#D1D5DB;
+  --bg:#F8FAFC;
   --surf:#FFFFFF;
-  --surf2:#F8FAFC;
-  --surf3:#F1F5F9;
-  --pri:#0B1E3A;
-  --pri2:#1A56DB;
-  --pri3:#0EA5A0;
+  --surf2:#F9FAFB;
+  --surf3:#F3F4F6;
+  --pri:#0F172A;
+  --pri2:#0D9488;
+  --pri3:#14B8A6;
   --accent:#0B1E3A;
   --gold:#B45309;
   --green:#059669;
@@ -52,17 +52,17 @@
   --good:#059669;
   --warn:#D97706;
   --bad:#DC2626;
-  --serif:'Fraunces',Georgia,'Times New Roman',serif;
-  --sans:'Inter Tight',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+  --serif:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+  --sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
   --sh-sm:0 1px 2px rgba(10,15,26,.04), 0 1px 3px rgba(10,15,26,.06);
   --sh-md:0 4px 16px rgba(10,15,26,.07), 0 1px 4px rgba(10,15,26,.04);
   --sh-lg:0 12px 40px rgba(10,15,26,.10), 0 4px 12px rgba(10,15,26,.05);
   --sh-xl:0 24px 56px rgba(10,15,26,.14), 0 8px 20px rgba(10,15,26,.06);
-  --radius:12px;
-  --radius-lg:16px;
+  --radius:10px;
+  --radius-lg:14px;
   --radius-xl:20px;
   --ease:cubic-bezier(.22,.61,.36,1);
-  --focus:0 0 0 3px rgba(26,86,219,.20);
+  --focus:0 0 0 3px rgba(13,148,136,.20);
 }
 *{box-sizing:border-box;margin:0;padding:0;}
 html{scroll-behavior:smooth;}
@@ -185,7 +185,7 @@ textarea.inp{min-height:72px;resize:vertical;font-family:inherit;}
 }
 .btn-pri:hover{
   background:var(--pri2);
-  box-shadow:0 6px 16px rgba(26,86,219,.28);
+  box-shadow:0 6px 16px rgba(13,148,136,.28);
   transform:translateY(-1px);
 }
 .btn-out{
@@ -196,7 +196,7 @@ textarea.inp{min-height:72px;resize:vertical;font-family:inherit;}
 .btn-out:hover{
   border-color:var(--pri2);
   color:var(--pri2);
-  background:#F0F5FF;
+  background:#F0FDFA;
 }
 .btn-ghost{background:transparent;color:var(--muted);}
 .btn-ghost:hover{background:var(--surf3);color:var(--ink);}
@@ -413,7 +413,7 @@ tr.row-link:hover td{background:#EEF3FB;}
 .alert-warn{background:#FFFBEB;border:1px solid #FDE68A;border-radius:12px;padding:13px 15px;color:#92400E;font-size:13px;}
 .alert-bad{background:#FEF2F2;border:1px solid #FECACA;border-radius:12px;padding:13px 15px;color:#991B1B;font-size:13px;}
 .alert-good{background:#ECFDF5;border:1px solid #A7F3D0;border-radius:12px;padding:13px 15px;color:#065F46;font-size:13px;}
-.alert-info{background:#EFF6FF;border:1px solid #BFDBFE;border-radius:12px;padding:13px 15px;color:#1E40AF;font-size:13px;}
+.alert-info{background:#F0FDFA;border:1px solid #BFDBFE;border-radius:12px;padding:13px 15px;color:#115E59;font-size:13px;}
 
 .headline{font-family:var(--serif);font-weight:700;font-size:22px;color:var(--ink);letter-spacing:-.5px;line-height:1.2;}
 .subhead{font-size:13.5px;color:var(--muted);margin-top:5px;line-height:1.5;}
@@ -465,7 +465,7 @@ tr.row-link:hover td{background:#EEF3FB;}
 .case-card:hover{border-color:#A8C4F0;box-shadow:var(--sh-md);transform:translateY(-3px);}
 .tag-warn{background:#FEF3C7;color:#92400E;}
 .tag-danger{background:#FEE2E2;color:#991B1B;}
-.tag-info{background:#DBEAFE;color:#1E40AF;}
+.tag-info{background:#CCFBF1;color:#115E59;}
 .tag-ok{background:#DCFCE7;color:#166534;}
 .grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:13px;margin-bottom:13px;}
 .grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:13px;margin-bottom:13px;}
@@ -606,6 +606,27 @@ body{line-height:1.5;}
 .more-menu summary::-webkit-details-marker{display:none;}
 .more-pop{position:absolute;z-index:30;top:calc(100% + 6px);left:0;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:var(--sh-lg);padding:6px;display:flex;flex-direction:column;gap:4px;min-width:220px;}
 .more-pop .btn{width:100%;justify-content:flex-start;}
+
+/* ── Look and feel: match the Case Closed executive mockups ───────────
+   Slate/white surfaces, teal accent, Inter throughout. Active top-nav
+   items use a light slate fill with dark text instead of a solid block. */
+.role-tab.on{background:#F1F5F9 !important;color:#0F172A !important;box-shadow:inset 0 -2px 0 #0D9488 !important;}
+.role-tab.on span{color:#0F172A !important;}
+.nav-more-btn.on{background:#F1F5F9 !important;color:#0F172A !important;}
+.nav-more-item.on{background:#F1F5F9 !important;color:#0F172A !important;}
+.hero-eyebrow{color:#0D9488;}
+
+/* ── Crisp, modern look (matches the Executive screenshots) ───────────
+   Flat cards with a hairline border, no edge bars on summary tiles,
+   small uppercase section labels, no decorative shadows. */
+.card{box-shadow:none !important;border-color:#E5E7EB !important;border-radius:12px !important;padding:20px !important;}
+.card:hover{box-shadow:none !important;}
+.kpi{box-shadow:none !important;border-color:#E5E7EB !important;border-radius:12px !important;}
+.kpi:hover{transform:none !important;box-shadow:none !important;}
+.kpi-bar{display:none !important;}
+.sh{font-size:11px !important;font-weight:700 !important;letter-spacing:.6px !important;text-transform:uppercase !important;color:#334155 !important;}
+.hero{box-shadow:none !important;}
+.kpi-grid{grid-template-columns:repeat(auto-fit,minmax(128px,1fr)) !important;}
 </style>
 
 </head>
@@ -619,7 +640,7 @@ body{line-height:1.5;}
 
 /* ── CONSTANTS ─────────────────────────────────────────────── */
 const SM = {
-  Active:{b:'#DBEAFE',t:'#1D4ED8'},
+  Active:{b:'#CCFBF1',t:'#0F766E'},
   Discovery:{b:'#FEF3C7',t:'#92400E'},
   Closing:{b:'#D1FAE5',t:'#065F46'},
   Review:{b:'#EDE9FE',t:'#5B21B6'},
@@ -1072,18 +1093,18 @@ const REPORT_TEMPLATES = [
   {id:'r1',cat:'Claim Facts',name:'Active Catastrophe Matters',icon:'🌀',color:'#DC2626',desc:'All currently open matters tagged as catastrophe-related claims'},
   {id:'r2',cat:'Claim Facts',name:'Active AOB Matters',icon:'📄',color:'#D97706',desc:'Open matters involving Assignment of Benefits claims'},
   {id:'r3',cat:'Aging',name:'Aging Matters (12+ Months)',icon:'💰',color:'#047857',desc:'Open matters that have exceeded 12 months from open date'},
-  {id:'r4',cat:'Aging',name:'Aging Matters (24+ Months)',icon:'🤝',color:'#1D4ED8',desc:'Open matters that have exceeded 24 months, for escalation review'},
+  {id:'r4',cat:'Aging',name:'Aging Matters (24+ Months)',icon:'🤝',color:'#0F766E',desc:'Open matters that have exceeded 24 months, for escalation review'},
   {id:'r5',cat:'Financial',name:'Budget v. Actual Defense Fees & Costs',icon:'⚖️',color:'#5B21B6',desc:'Compare authorized budget to actual fees and expenses billed'},
   {id:'r6',cat:'Settlement',name:'Last Settlement Offer Comparison',icon:'🏛️',color:'#991B1B',desc:'Most recent demand and offer across all matters with negotiation gap'},
   {id:'r7',cat:'Litigation',name:'Matters Set for Mediation',icon:'💼',color:'#065F46',desc:'All matters with a mediation date on the calendar'},
-  {id:'r8',cat:'Litigation',name:'Matters Set for Trial',icon:'📊',color:'#1D4ED8',desc:'All matters with a trial date on the calendar'},
+  {id:'r8',cat:'Litigation',name:'Matters Set for Trial',icon:'📊',color:'#0F766E',desc:'All matters with a trial date on the calendar'},
   {id:'r9',cat:'Financial',name:'Reserve Adequacy Analysis',icon:'⏱️',color:'#D97706',desc:'Defense spend as a share of reserve, with at-risk and monitor flags'},
   {id:'r10',cat:'Compliance',name:'Statute of Limitations Tracker',icon:'📅',color:'#D97706',desc:'Every matter with a statute of limitations date, soonest first'},
   {id:'r11',cat:'Claim Facts',name:'Matters by Carrier',icon:'⚠️',color:'#DC2626',desc:'Open matters grouped by carrier with reserves'},
   {id:'r12',cat:'Litigation',name:'Closed Matters',icon:'🔒',color:'#92400E',desc:'Matters that have been closed, with outcome and amounts'},
   {id:'r13',cat:'Litigation',name:'Discovery Status',icon:'🗂️',color:'#0F766E',desc:'Where discovery stands on each matter'},
-  {id:'r14',cat:'Litigation',name:'Expert Disclosures',icon:'📍',color:'#1D4ED8',desc:'Experts retained and disclosure status by matter'},
-  {id:'r15',cat:'Financial',name:'High-Exposure Matters',icon:'📋',color:'#1D4ED8',desc:'Matters with likely exposure over $1 million'},
+  {id:'r14',cat:'Litigation',name:'Expert Disclosures',icon:'📍',color:'#0F766E',desc:'Experts retained and disclosure status by matter'},
+  {id:'r15',cat:'Financial',name:'High-Exposure Matters',icon:'📋',color:'#0F766E',desc:'Matters with likely exposure over $1 million'},
   {id:'r16',cat:'Litigation',name:'Trial Candidates',icon:'✅',color:'#047857',desc:'Matters flagged as potential trial candidates'},
   {id:'r17',cat:'Settlement',name:'Matters by Plaintiff Firm',icon:'🔔',color:'#3B82F6',desc:'Open matters grouped by plaintiff firm'},
   {id:'r18',cat:'Financial',name:'Time & Expense',icon:'🛡️',color:'#B45309',desc:'Time and expense billed by matter'},
@@ -1092,7 +1113,7 @@ const REPORT_TEMPLATES = [
   {id:'r21',cat:'Litigation',name:'Closing Readiness / Claims Handoff',icon:'🤝',color:'#065F46',desc:'Matters in the closing pipeline with liens, authority status, and blockers'},
   {id:'r22',cat:'Enterprise',name:'Material Matters Watchlist',icon:'⚠️',color:'#991B1B',desc:'Open matters exceeding $10M in likely exposure — the company-threat list'},
   {id:'r23',cat:'Enterprise',name:'Exposure by Probability of Loss',icon:'🎯',color:'#B45309',desc:'Likely exposure grouped by Remote / Reasonably Possible / Probable classification'},
-  {id:'r24',cat:'Enterprise',name:'Outside Counsel Performance Ranking',icon:'🏆',color:'#1D4ED8',desc:'Attorney spend, win rate, settlement rate, and LES grade, ranked by spend'},
+  {id:'r24',cat:'Enterprise',name:'Outside Counsel Performance Ranking',icon:'🏆',color:'#0F766E',desc:'Attorney spend, win rate, settlement rate, and LES grade, ranked by spend'},
   {id:'r25',cat:'Enterprise',name:'Spend by Matter Type',icon:'📊',color:'#0F766E',desc:'Total defense spend broken out by practice/matter type'},
   {id:'r26',cat:'Enterprise',name:'AFA Savings Detail',icon:'💡',color:'#047857',desc:'Matters billed under alternative fee arrangements vs. straight hourly'},
   {id:'r27',cat:'Enterprise',name:'Litigation Inflow vs. Outflow',icon:'📈',color:'#5B21B6',desc:'New filings vs. closures by month over the last 12 months'},
@@ -1103,12 +1124,12 @@ const REPORT_TEMPLATES = [
   {id:'r32',cat:'Claim Facts',name:'AOB Resolution Report (post HB 7065)',icon:'📄',color:'#D97706',desc:'Assignment of Benefits matters resolved or settled, with demand, payment and time to resolve'},
   {id:'r33',cat:'Compliance',name:'Reporting Delay Audit',icon:'⏱️',color:'#DC2626',desc:'Days from first notice of loss to claimant representation and to filing, with long gaps flagged'},
   {id:'r34',cat:'Aging',name:'Aging Pending Closures (6+ Months)',icon:'🔒',color:'#92400E',desc:'Matters in closing with no activity for six months or more, and what is still open'},
-  {id:'r35',cat:'Litigation',name:'Active Matters by Law Firm Matter #',icon:'🏛️',color:'#1D4ED8',desc:'Open matters listed by defense firm with the firm\'s own file number, for invoice matching'},
+  {id:'r35',cat:'Litigation',name:'Active Matters by Law Firm Matter #',icon:'🏛️',color:'#0F766E',desc:'Open matters listed by defense firm with the firm\'s own file number, for invoice matching'},
   {id:'r36',cat:'Litigation',name:'Location Detail Report',icon:'📍',color:'#0F766E',desc:'Matters grouped by state, county and court, with open counts and reserves'},
   {id:'r37',cat:'Litigation',name:'Closed in Previous Month',icon:'✅',color:'#047857',desc:'Matters closed during the last calendar month, with outcome and amount paid'},
   {id:'r38',cat:'Compliance',name:'Last Updated Yesterday',icon:'🕘',color:'#3B82F6',desc:'Every matter with a note, filing or update logged yesterday'},
   {id:'r39',cat:'Financial',name:'Outstanding A/R by Carrier',icon:'💵',color:'#B45309',desc:'Billed, paid and still outstanding on defense fees, grouped by carrier'},
-  {id:'r40',cat:'Compliance',name:'Claim Lifecycle Timeline',icon:'🧭',color:'#1D4ED8',desc:'Every matter from loss to filing: days from first notice to claimant attorney, to defense counsel and to suit, with long gaps flagged'},
+  {id:'r40',cat:'Compliance',name:'Claim Lifecycle Timeline',icon:'🧭',color:'#0F766E',desc:'Every matter from loss to filing: days from first notice to claimant attorney, to defense counsel and to suit, with long gaps flagged'},
   {id:'r41',cat:'Strategic',name:'Lifecycle Speed by Area',icon:'🗺️',color:'#B45309',desc:'Average days from first notice to claimant attorney and to suit, by state, venue, carrier, account, adjuster and firm, compared with the whole book'},
   {id:'w1',cat:'Workers Comp',name:"Workers' Comp Open Claims",icon:'🩺',color:'#0F766E',desc:'Open comp claims with injury date, disability, paid, reserve, hearing and flags'},
   {id:'w2',cat:'Workers Comp',name:'Medicare Reporting Open Items',icon:'🏥',color:'#B45309',desc:'Comp claims with a Medicare beneficiary and unfinished reporting steps'},
@@ -1123,7 +1144,7 @@ const REPORT_TEMPLATES = [
   {id:'a7',cat:'Alerts',name:'Matters With No Next Step',icon:'🧭',color:'#D97706',desc:'Open matters that have no next step on file'},
   {id:'a8',cat:'Alerts',name:'Attorney Workload',icon:'📈',color:'#D97706',desc:'Open matters and reserves per attorney, flagging those near or over capacity'},
   {id:'a9',cat:'Alerts',name:'Payables Needing Action',icon:'💳',color:'#D97706',desc:'Payables awaiting approval and approved payables past their due date'},
-  {id:'a10',cat:'Alerts',name:'Ready to Close',icon:'🏁',color:'#0056D2',desc:'Matters whose closing steps are complete and ready for claims handoff'},
+  {id:'a10',cat:'Alerts',name:'Ready to Close',icon:'🏁',color:'#0F766E',desc:'Matters whose closing steps are complete and ready for claims handoff'},
   {id:'a11',cat:'Alerts',name:'Unassigned Matters',icon:'🚨',color:'#DC2626',desc:'Open matters with no attorney, with age and value'}
 ];
 
@@ -2296,7 +2317,7 @@ function demoGateV(){
 }
 
 function demoModeBannerV(){
-  return '<div style="background:#0B1E3A;color:#fff;padding:9px 18px;border-bottom:1px solid #1A56DB;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;font-size:12.5px;font-weight:600;text-align:center;">' +
+  return '<div style="background:#0B1E3A;color:#fff;padding:9px 18px;border-bottom:1px solid #0D9488;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;font-size:12.5px;font-weight:600;text-align:center;">' +
     '<span>🔎 You\'re viewing a live demo with sample data — nothing here is a real customer\'s.</span>' +
     '<a href="mailto:sales@cclosed.com?subject=Case%20Closed%20Pro%20Demo%20Request" style="background:#fff;color:#92400E;padding:5px 14px;border-radius:20px;font-weight:700;text-decoration:none;white-space:nowrap;">Talk to Sales →</a>' +
     
@@ -2488,8 +2509,8 @@ function auditLogViewerV() {
 function landingPageV() {
   const tab = S.showLandingTab || 'home';
   /* Clean geometric C mark */
-  const logoMark = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 108" width="28" height="30"><defs><linearGradient id="cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#001C41"/><stop offset="1" stop-color="#0056D2"/></linearGradient></defs><path d="M50 4 L90 17 V54 C90 80 73 97 50 105 C27 97 10 80 10 54 V17 Z" fill="url(#cg)"/><g transform="translate(50 54) scale(.62) translate(-50 -50)"><path d="M71.85 23.95 A34 34 0 1 0 71.85 76.05" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/><path d="M40 51 L50 62 L82 28" fill="none" stroke="#22C55E" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></g></svg>';
-  const logoMarkWhite = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 108" width="28" height="30"><defs><linearGradient id="cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#001C41"/><stop offset="1" stop-color="#0056D2"/></linearGradient></defs><path d="M50 4 L90 17 V54 C90 80 73 97 50 105 C27 97 10 80 10 54 V17 Z" fill="url(#cg)"/><g transform="translate(50 54) scale(.62) translate(-50 -50)"><path d="M71.85 23.95 A34 34 0 1 0 71.85 76.05" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/><path d="M40 51 L50 62 L82 28" fill="none" stroke="#22C55E" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></g></svg>';
+  const logoMark = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 108" width="28" height="30"><defs><linearGradient id="cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0F172A"/><stop offset="1" stop-color="#0F766E"/></linearGradient></defs><path d="M50 4 L90 17 V54 C90 80 73 97 50 105 C27 97 10 80 10 54 V17 Z" fill="url(#cg)"/><g transform="translate(50 54) scale(.62) translate(-50 -50)"><path d="M71.85 23.95 A34 34 0 1 0 71.85 76.05" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/><path d="M40 51 L50 62 L82 28" fill="none" stroke="#22C55E" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></g></svg>';
+  const logoMarkWhite = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 108" width="28" height="30"><defs><linearGradient id="cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0F172A"/><stop offset="1" stop-color="#0F766E"/></linearGradient></defs><path d="M50 4 L90 17 V54 C90 80 73 97 50 105 C27 97 10 80 10 54 V17 Z" fill="url(#cg)"/><g transform="translate(50 54) scale(.62) translate(-50 -50)"><path d="M71.85 23.95 A34 34 0 1 0 71.85 76.05" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/><path d="M40 51 L50 62 L82 28" fill="none" stroke="#22C55E" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></g></svg>';
 
   let h = '<div style="background:#fff;min-height:100vh;font-family:var(--sans);color:var(--ink);">';
 
@@ -2506,7 +2527,7 @@ function landingPageV() {
   h += navLink('pricing','Pricing');
   h += navLink('defense','For Defense Counsel');
   h += '</div>';
-  h += '<button onclick="window.location.href=\'mailto:sales@cclosed.com\'" style="background:#001C41;color:#fff;border:none;padding:10px 18px;border-radius:8px;font-weight:600;cursor:pointer;font-size:13.5px;">Talk to Sales</button>';
+  h += '<button onclick="window.location.href=\'mailto:sales@cclosed.com\'" style="background:#0F172A;color:#fff;border:none;padding:10px 18px;border-radius:8px;font-weight:600;cursor:pointer;font-size:13.5px;">Talk to Sales</button>';
   h += '</div></nav>';
 
   if (tab === 'careers') {
@@ -2524,7 +2545,7 @@ function landingPageV() {
     h += '<div style="background:#F7F9FC;border:1px solid #E2E8F0;border-radius:14px;padding:28px;"><div style="font-size:13px;font-weight:700;color:#0A5CDB;margin-bottom:8px;">Carrier / TPA</div><div style="font-family:var(--serif);font-size:28px;font-weight:700;margin-bottom:10px;">Custom</div><p style="font-size:13.5px;color:#5A6A82;line-height:1.6;">Based on your portfolio size and plan tier. Includes Verdict Shield, leadership views, reporting, and full counsel access.</p></div>';
     h += '<div style="background:#F7F9FC;border:1px solid #E2E8F0;border-radius:14px;padding:28px;"><div style="font-size:13px;font-weight:700;color:#059669;margin-bottom:8px;">Defense Firms</div><div style="font-family:var(--serif);font-size:28px;font-weight:700;margin-bottom:10px;">Free</div><p style="font-size:13.5px;color:#5A6A82;line-height:1.6;">No cost, ever. Full seats for every attorney and assistant. Matters appear automatically when assigned.</p></div>';
     h += '</div>';
-    h += '<button onclick="window.location.href=\'mailto:sales@cclosed.com?subject=Pricing%20Inquiry\'" style="background:#001C41;color:#fff;border:none;padding:13px 28px;border-radius:8px;font-weight:700;cursor:pointer;font-size:14px;">Get a Custom Quote</button>';
+    h += '<button onclick="window.location.href=\'mailto:sales@cclosed.com?subject=Pricing%20Inquiry\'" style="background:#0F172A;color:#fff;border:none;padding:13px 28px;border-radius:8px;font-weight:700;cursor:pointer;font-size:14px;">Get a Custom Quote</button>';
     h += '</div>' + landingFooterV() + '</div>';
     return h;
   }
@@ -2533,7 +2554,7 @@ function landingPageV() {
     h += '<div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#0A5CDB;margin-bottom:14px;">ROI</div>';
     h += '<h1 style="font-family:var(--serif);font-size:40px;font-weight:700;color:#0B1220;letter-spacing:-1px;margin-bottom:16px;line-height:1.15;">Prove outcomes, not features</h1>';
     h += '<p style="font-size:16px;color:#5A6A82;line-height:1.7;margin-bottom:36px;">Most carriers recoup the cost from a single avoided policy-limit verdict or a handful of faster closings.</p>';
-    h += '<button onclick="window.location.href=\'mailto:sales@cclosed.com?subject=ROI%20Estimate\'" style="background:#001C41;color:#fff;border:none;padding:13px 28px;border-radius:8px;font-weight:700;cursor:pointer;font-size:14px;">Request a Portfolio ROI Estimate</button>';
+    h += '<button onclick="window.location.href=\'mailto:sales@cclosed.com?subject=ROI%20Estimate\'" style="background:#0F172A;color:#fff;border:none;padding:13px 28px;border-radius:8px;font-weight:700;cursor:pointer;font-size:14px;">Request a Portfolio ROI Estimate</button>';
     h += '</div>' + landingFooterV() + '</div>';
     return h;
   }
@@ -2542,7 +2563,7 @@ function landingPageV() {
     h += '<div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#0A5CDB;margin-bottom:14px;">Defense Counsel</div>';
     h += '<h1 style="font-family:var(--serif);font-size:40px;font-weight:700;color:#0B1220;letter-spacing:-1px;margin-bottom:16px;line-height:1.15;">Free for every firm on the panel</h1>';
     h += '<p style="font-size:16px;color:#5A6A82;line-height:1.7;margin-bottom:28px;">No cost to your firm, ever. No double entry. Matters appear automatically. Full seats for every attorney and assistant.</p>';
-    h += '<button onclick="st({showLandingPage:false,_loginPersona:\'defense\'})" style="background:#001C41;color:#fff;border:none;padding:13px 28px;border-radius:8px;font-weight:700;cursor:pointer;font-size:14px;">Sign In as Defense Counsel</button>';
+    h += '<button onclick="st({showLandingPage:false,_loginPersona:\'defense\'})" style="background:#0F172A;color:#fff;border:none;padding:13px 28px;border-radius:8px;font-weight:700;cursor:pointer;font-size:14px;">Sign In as Defense Counsel</button>';
     h += '</div>' + landingFooterV() + '</div>';
     return h;
   }
@@ -2576,7 +2597,7 @@ function landingPageV() {
   h += '<div style="background:#fff;border:1px solid #E2E8F0;border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(11,18,32,.04);">';
   h += '<div style="padding:22px 20px 12px;"><div style="font-size:16px;font-weight:700;color:#0B1220;margin-bottom:14px;">Litigation Dashboard</div>';
   h += '<div style="background:#F8FAFC;border:1px solid #E8ECF2;border-radius:10px;padding:12px;font-size:11px;">';
-  h += '<div style="display:flex;gap:8px;margin-bottom:10px;"><div style="width:56px;background:#001C41;color:#fff;border-radius:6px;padding:6px 0;text-align:center;font-size:9px;font-weight:600;">Dashboard</div><div style="flex:1;"></div></div>';
+  h += '<div style="display:flex;gap:8px;margin-bottom:10px;"><div style="width:56px;background:#0F172A;color:#fff;border-radius:6px;padding:6px 0;text-align:center;font-size:9px;font-weight:600;">Dashboard</div><div style="flex:1;"></div></div>';
   h += '<div class="lp-mini" style="display:grid;grid-template-columns:1.4fr .6fr .7fr .8fr;gap:4px;font-size:9px;color:#8A97AD;margin-bottom:6px;font-weight:600;"><span>Matter</span><span>CCI</span><span>Reserve</span><span>Stage</span></div>';
   [['Smith v. Acme','78','Adequate','Discovery'],['Jones v. HealthNet','62','Review','Motion'],['Williams v. Global','91','Strong','Expert']].forEach(([m,c,r,s]) => {
     h += '<div class="lp-mini" style="display:grid;grid-template-columns:1.4fr .6fr .7fr .8fr;gap:4px;padding:5px 0;border-top:1px solid #EEF2F7;font-size:10px;color:#1A2438;"><span style="font-weight:500;">'+m+'</span><span>'+c+'</span><span style="color:#059669;">'+r+'</span><span>'+s+'</span></div>';
@@ -2630,7 +2651,7 @@ function landingPageV() {
 }
 
 function landingFooterV(){
-  const logo = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 108" width="24" height="26"><defs><linearGradient id="cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#001C41"/><stop offset="1" stop-color="#0056D2"/></linearGradient></defs><path d="M50 4 L90 17 V54 C90 80 73 97 50 105 C27 97 10 80 10 54 V17 Z" fill="url(#cg)"/><g transform="translate(50 54) scale(.62) translate(-50 -50)"><path d="M71.85 23.95 A34 34 0 1 0 71.85 76.05" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/><path d="M40 51 L50 62 L82 28" fill="none" stroke="#22C55E" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></g></svg>';
+  const logo = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 108" width="24" height="26"><defs><linearGradient id="cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0F172A"/><stop offset="1" stop-color="#0F766E"/></linearGradient></defs><path d="M50 4 L90 17 V54 C90 80 73 97 50 105 C27 97 10 80 10 54 V17 Z" fill="url(#cg)"/><g transform="translate(50 54) scale(.62) translate(-50 -50)"><path d="M71.85 23.95 A34 34 0 1 0 71.85 76.05" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/><path d="M40 51 L50 62 L82 28" fill="none" stroke="#22C55E" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></g></svg>';
   let h = '<footer style="padding:36px 28px;background:#fff;border-top:1px solid #E8ECF2;">';
   h += '<div style="max-width:1100px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">';
   h += '<div style="display:flex;align-items:center;gap:10px;">'+logo+'<span style="font-weight:700;font-size:15px;color:#0B1220;">Case Closed</span></div>';
@@ -2648,7 +2669,7 @@ function careersLandingSectionV(){
   h += '<p style="font-size:15px;color:#5A6A82;">Help build the litigation platform for carriers and defense counsel.</p></div>';
   h += '<div class="lp-g3" style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;">';
   [['Backend Engineer','Scalable multi-tenant infrastructure. Node.js, PostgreSQL, secure APIs.'],['Full-Stack Developer','Precise UIs for high-stakes litigation workflows. React, TypeScript.'],['Sales Development','Reach carriers, TPAs, and defense panels. Uncapped commission.']].forEach(([t,d]) => {
-    h += '<div style="background:#F7F9FC;border:1px solid #E2E8F0;border-radius:14px;padding:24px;"><div style="font-size:10px;color:#0A5CDB;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Full-time · Remote</div><h3 style="font-size:16px;font-weight:700;color:#0B1220;margin-bottom:8px;">'+t+'</h3><p style="font-size:13px;color:#5A6A82;line-height:1.55;margin-bottom:16px;">'+d+'</p><button onclick="window.location.href=\'mailto:sales@cclosed.com?subject=Application%20-%20'+encodeURIComponent(t)+'\'" style="background:#001C41;color:#fff;border:none;padding:8px 14px;border-radius:7px;font-weight:600;font-size:12px;cursor:pointer;">Apply</button></div>';
+    h += '<div style="background:#F7F9FC;border:1px solid #E2E8F0;border-radius:14px;padding:24px;"><div style="font-size:10px;color:#0A5CDB;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Full-time · Remote</div><h3 style="font-size:16px;font-weight:700;color:#0B1220;margin-bottom:8px;">'+t+'</h3><p style="font-size:13px;color:#5A6A82;line-height:1.55;margin-bottom:16px;">'+d+'</p><button onclick="window.location.href=\'mailto:sales@cclosed.com?subject=Application%20-%20'+encodeURIComponent(t)+'\'" style="background:#0F172A;color:#fff;border:none;padding:8px 14px;border-radius:7px;font-weight:600;font-size:12px;cursor:pointer;">Apply</button></div>';
   });
   h += '</div></div></section>';
   return h;
@@ -3212,7 +3233,7 @@ function roleAllowed(r){ return userTier() !== 'member' || MEMBER_PAGES.indexOf(
 /* ── Calendar: every dated item across the caseload in one month view ── */
 const CAL_KINDS = {
   'Demand':['#B91C1C','Time-limit demand'], 'SOL':['#B91C1C','Statute of limitations'], 'Trial':['#7C3AED','Trial'], 'Mediation':['#0F766E','Mediation'],
-  'Answer':['#B45309','Answer due'], 'Discovery':['#475569','Discovery / expert / motion dates'], 'Hearing':['#7C3AED','Comp hearing'], 'Next step':['#1D4ED8','Next step'], 'Task':['#64748B','Task']
+  'Answer':['#B45309','Answer due'], 'Discovery':['#475569','Discovery / expert / motion dates'], 'Hearing':['#7C3AED','Comp hearing'], 'Next step':['#0F766E','Next step'], 'Task':['#64748B','Task']
 };
 function calEvents(){
   const out = [], scope = acctScope().filter(c => c.status !== 'Closed' && c.status !== 'Settled');
@@ -3274,7 +3295,7 @@ function lifecycleV(){
   h += '<div style="position:relative;">';
   const pct = v => Math.max(1, Math.round(v / max * 100));
   bars.forEach(b => {
-    const slow = base && b.v >= base * 1.4, fast = base && b.v <= base * 0.6, col = slow ? '#B91C1C' : fast ? '#15803D' : '#1D4ED8';
+    const slow = base && b.v >= base * 1.4, fast = base && b.v <= base * 0.6, col = slow ? '#B91C1C' : fast ? '#15803D' : '#0F766E';
     h += '<div style="display:grid;grid-template-columns:minmax(120px,210px) 1fr 120px;gap:10px;align-items:center;margin:5px 0;"><div style="font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="'+escAttr(b.k)+'">'+esc(b.k)+'</div>'
       + '<div style="position:relative;height:20px;background:var(--surf3);border-radius:3px;"><div style="width:'+pct(b.v)+'%;height:100%;background:'+col+';border-radius:3px;"></div><div style="position:absolute;top:-3px;bottom:-3px;left:'+pct(base)+'%;border-left:2px dashed #0F172A;"></div></div>'
       + '<div style="font-size:12px;"><b>'+b.v+' days</b> <span style="color:var(--muted);">('+b.nv+' matters)'+(slow?' slower':fast?' faster':'')+'</span></div></div>';
@@ -4422,7 +4443,7 @@ function hdr(){
     { label:'', items:[
       ['today','Today'],
       ['litigation','Litigation'],
-      ['demands','<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 108" width="16" height="17" style="vertical-align:-3px;margin-right:5px;"><defs><linearGradient id="cgTab" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#001C41"/><stop offset="1" stop-color="#0056D2"/></linearGradient></defs><path d="M50 4 L90 17 V54 C90 80 73 97 50 105 C27 97 10 80 10 54 V17 Z" fill="url(#cgTab)"/><g transform="translate(50 54) scale(.62) translate(-50 -50)"><path d="M71.85 23.95 A34 34 0 1 0 71.85 76.05" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/><path d="M40 51 L50 62 L82 28" fill="none" stroke="#22C55E" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></g></svg>Verdict Shield'],
+      ['demands','<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 108" width="16" height="17" style="vertical-align:-3px;margin-right:5px;"><defs><linearGradient id="cgTab" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0F172A"/><stop offset="1" stop-color="#0F766E"/></linearGradient></defs><path d="M50 4 L90 17 V54 C90 80 73 97 50 105 C27 97 10 80 10 54 V17 Z" fill="url(#cgTab)"/><g transform="translate(50 54) scale(.62) translate(-50 -50)"><path d="M71.85 23.95 A34 34 0 1 0 71.85 76.05" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/><path d="M40 51 L50 62 L82 28" fill="none" stroke="#22C55E" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></g></svg>Verdict Shield'],
       ['matters','All Matters'],
       ['attorney','My Matters'],
       ['claims','Claims Desk'],
@@ -4633,7 +4654,7 @@ function loginScreenV(){
   // created by a platform admin (see the Admin Panel), never by
   // someone signing themselves up. Force signin mode in that case.
   const mode = supabaseClient ? 'signin' : (S._authMode || 'signin');
-  let h = '<div style="min-height:100vh;background:linear-gradient(160deg,#001C41 0%,#012a5e 45%,#0056D2 130%);display:flex;align-items:center;justify-content:center;padding:24px;">';
+  let h = '<div style="min-height:100vh;background:linear-gradient(160deg,#0F172A 0%,#1E293B 45%,#0F766E 130%);display:flex;align-items:center;justify-content:center;padding:24px;">';
   h += '<div style="width:100%;max-width:420px;">';
 
   h += '<div style="display:flex;align-items:center;gap:11px;justify-content:center;margin-bottom:28px;">';
@@ -4811,7 +4832,7 @@ function logout(){
    code — the backend tries TOTP first, then falls back to backup
    codes automatically, so this one field covers both. */
 function twoFactorPromptV(){
-  let h = '<div style="min-height:100vh;background:linear-gradient(160deg,#001C41 0%,#012a5e 45%,#0056D2 130%);display:flex;align-items:center;justify-content:center;padding:24px;">';
+  let h = '<div style="min-height:100vh;background:linear-gradient(160deg,#0F172A 0%,#1E293B 45%,#0F766E 130%);display:flex;align-items:center;justify-content:center;padding:24px;">';
   h += '<div style="width:100%;max-width:400px;">';
   h += '<div class="card" style="padding:30px 28px;text-align:center;">';
   h += '<div style="font-size:30px;margin-bottom:10px;">🔐</div>';
@@ -4828,7 +4849,7 @@ function twoFactorPromptV(){
 
 /* ── FORGOT / RESET PASSWORD ──────────────────────────────── */
 function forgotPasswordScreenV(){
-  let h = '<div style="min-height:100vh;background:linear-gradient(160deg,#001C41 0%,#012a5e 45%,#0056D2 130%);display:flex;align-items:center;justify-content:center;padding:24px;">';
+  let h = '<div style="min-height:100vh;background:linear-gradient(160deg,#0F172A 0%,#1E293B 45%,#0F766E 130%);display:flex;align-items:center;justify-content:center;padding:24px;">';
   h += '<div style="width:100%;max-width:400px;">';
   h += '<div class="card" style="padding:30px 28px;">';
   h += '<div class="serif" style="font-size:20px;font-weight:700;color:var(--ink);margin-bottom:6px;">Reset your password</div>';
@@ -4869,7 +4890,7 @@ async function submitForgotPassword(){
 }
 
 function resetPasswordScreenV(){
-  let h = '<div style="min-height:100vh;background:linear-gradient(160deg,#001C41 0%,#012a5e 45%,#0056D2 130%);display:flex;align-items:center;justify-content:center;padding:24px;">';
+  let h = '<div style="min-height:100vh;background:linear-gradient(160deg,#0F172A 0%,#1E293B 45%,#0F766E 130%);display:flex;align-items:center;justify-content:center;padding:24px;">';
   h += '<div style="width:100%;max-width:400px;">';
   h += '<div class="card" style="padding:30px 28px;">';
   h += '<div class="serif" style="font-size:20px;font-weight:700;color:var(--ink);margin-bottom:6px;">Set a new password</div>';
@@ -4917,7 +4938,7 @@ async function submitResetPassword(){
    Shown once right after first sign-in. For the carrier persona,
    the primary path funnels straight to the case-import flow,
    since a new account with zero matters isn't very useful yet. */
-const SENTINEL_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 300" width="72" height="98">    <path d="M110 14 C158 14 186 46 186 100 L186 150 C186 176 170 194 150 200 L140 226 L80 226 L70 200 C50 194 34 176 34 150 L34 100 C34 46 62 14 110 14 Z" fill="#0B1E3A"/>    <path d="M26 108 L58 80 L100 96 L110 100 L120 96 L162 80 L194 108 L168 112 Q140 100 116 112 L110 116 L104 112 Q80 100 52 112 Z" fill="#1A56DB"/>  <path d="M26 108 L58 80 L100 96 L110 100 L120 96 L162 80 L194 108 L168 112 Q140 100 116 112 L110 116 L104 112 Q80 100 52 112 Z" fill="none" stroke="#7FA6F5" stroke-width="2" stroke-linejoin="round"/>    <path d="M58 132 Q82 120 102 130 Q82 146 58 132 Z" fill="#FFFFFF"/>  <path d="M162 132 Q138 120 118 130 Q138 146 162 132 Z" fill="#FFFFFF"/>    <path d="M96 196 L124 196" stroke="#1A56DB" stroke-width="3" stroke-linecap="round"/>    <path d="M84 226 L136 226 L146 240 L74 240 Z" fill="#14305C"/>  <path d="M60 240 Q110 256 160 240 L168 296 L52 296 Z" fill="#0B1E3A" stroke="#14305C" stroke-width="3"/>    <g transform="translate(110 264)">    <path d="M0 -26 L22 -17 L22 2 Q22 20 0 30 Q-22 20 -22 2 L-22 -17 Z" fill="#1A56DB" stroke="#FFFFFF" stroke-width="2.5"/>    <path d="M7.5 -7.5 A11 11 0 1 0 7.5 7.5" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>    <path d="M5 1 L9.5 6 L17 -5" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>  </g></svg>';
+const SENTINEL_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 300" width="72" height="98">    <path d="M110 14 C158 14 186 46 186 100 L186 150 C186 176 170 194 150 200 L140 226 L80 226 L70 200 C50 194 34 176 34 150 L34 100 C34 46 62 14 110 14 Z" fill="#0B1E3A"/>    <path d="M26 108 L58 80 L100 96 L110 100 L120 96 L162 80 L194 108 L168 112 Q140 100 116 112 L110 116 L104 112 Q80 100 52 112 Z" fill="#0D9488"/>  <path d="M26 108 L58 80 L100 96 L110 100 L120 96 L162 80 L194 108 L168 112 Q140 100 116 112 L110 116 L104 112 Q80 100 52 112 Z" fill="none" stroke="#7FA6F5" stroke-width="2" stroke-linejoin="round"/>    <path d="M58 132 Q82 120 102 130 Q82 146 58 132 Z" fill="#FFFFFF"/>  <path d="M162 132 Q138 120 118 130 Q138 146 162 132 Z" fill="#FFFFFF"/>    <path d="M96 196 L124 196" stroke="#0D9488" stroke-width="3" stroke-linecap="round"/>    <path d="M84 226 L136 226 L146 240 L74 240 Z" fill="#14305C"/>  <path d="M60 240 Q110 256 160 240 L168 296 L52 296 Z" fill="#0B1E3A" stroke="#14305C" stroke-width="3"/>    <g transform="translate(110 264)">    <path d="M0 -26 L22 -17 L22 2 Q22 20 0 30 Q-22 20 -22 2 L-22 -17 Z" fill="#0D9488" stroke="#FFFFFF" stroke-width="2.5"/>    <path d="M7.5 -7.5 A11 11 0 1 0 7.5 7.5" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>    <path d="M5 1 L9.5 6 L17 -5" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>  </g></svg>';
 
 function welcomeSentinelV(){
   const msgs = S.sentMsgs || [];
@@ -5515,7 +5536,7 @@ function stateProfileCardV(state, compact){
   const row = (k, v) => v ? '<div style="font-size:12.5px;line-height:1.55;margin-bottom:5px;"><strong>'+k+':</strong> '+esc(v)+'</div>' : '';
   const t = p.timeLimitDemand || {}, bf = p.badFaith || {}, so = p.sol || {}, cp = p.caps || {};
   const deep = !!STATE_RULES[state];
-  let h = '<div class="card" style="padding:16px 18px;border-top:3px solid '+(deep?'#6B7280':'#1D4ED8')+';margin-top:'+(deep?12:0)+'px;">';
+  let h = '<div class="card" style="padding:16px 18px;border-top:3px solid '+(deep?'#6B7280':'#0F766E')+';margin-top:'+(deep?12:0)+'px;">';
   h += '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;"><div class="serif" style="font-size:'+(deep?15:18)+'px;font-weight:700;">'+(deep ? 'Other laws that affect '+esc(state)+' litigation' : esc(state))+'</div>'+
     '<span class="tag '+(p.confidence==='high'?'tag-ok':'tag-warn')+'">'+(p.confidence==='high'?'Well sourced':p.confidence==='medium'?'Check before relying':'Lower confidence: confirm each item')+'</span></div>';
   h += '<div style="margin-top:8px;">';
@@ -5966,7 +5987,7 @@ function stateRuleCardV(state, compact){
   const r = STATE_RULES[state];
   if (!r && profileOf(state)) return stateProfileCardV(state, compact);
   if (!r) return '<div class="card" style="padding:14px 16px;font-size:12.5px;color:var(--muted);">No rule is loaded for '+(state?esc(state):'this state')+' yet. Use the deadline written in the demand letter and ask counsel. Tell us which states you need next.</div>';
-  let h = '<div class="card" style="padding:16px 18px;border-top:3px solid '+(r.hot?'#B91C1C':'#1D4ED8')+';">';
+  let h = '<div class="card" style="padding:16px 18px;border-top:3px solid '+(r.hot?'#B91C1C':'#0F766E')+';">';
   h += '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;"><div class="serif" style="font-size:18px;font-weight:700;">'+esc(state)+(r.hot?' <span style="font-size:11px;font-weight:800;color:#B91C1C;">HIGH RISK</span>':'')+'</div><div style="font-size:11.5px;color:var(--dim);">'+esc(r.cite)+'</div></div>';
   h += '<div style="font-size:12.5px;line-height:1.6;margin:8px 0;">'+esc(r.headline)+'</div>';
   if (r.minDays) h += '<div style="font-size:12.5px;margin-bottom:6px;"><strong>Minimum time to respond:</strong> '+r.minDays+' days from '+esc(r.minFrom)+'</div>';
@@ -8379,7 +8400,7 @@ function litigationDashV(){
   h += '<div class="card">';
   h += '<div class="sh"><span>New &amp; Open by Top Defense Firms</span><span class="muted-link" onclick="st({role:\'reports\'})">View Report →</span></div>';
   /* Donut SVG */
-  const donutColors = ['#1D4ED8','#0F766E','#D97706','#9D174D','#5B21B6','#047857','#B91C1C','#92400E'];
+  const donutColors = ['#0F766E','#0F766E','#D97706','#9D174D','#5B21B6','#047857','#B91C1C','#92400E'];
   let cumAngle = 0;
   let donutPaths = '';
   topLawFirms.forEach(([f,n], i) => {
@@ -8911,7 +8932,7 @@ function partV(){
   const winRate0 = closedForOutcomes0.length ? Math.round((wins0.length/closedForOutcomes0.length)*100) : 0;
   const avgCycle0 = closedForOutcomes0.length ? Math.round(closedForOutcomes0.reduce((s,c)=>s+daysOpen(c),0)/closedForOutcomes0.length) : 0;
   const cycleVsPromise = avgCycle0 && avgCycle0 < 300 ? Math.round((1 - avgCycle0/300)*100) : 0;
-  h += '<div style="background:linear-gradient(160deg,#001C41 0%,#012a5e 45%,#0056D2 130%);border-radius:18px;padding:38px 40px;margin-bottom:22px;color:#fff;position:relative;overflow:hidden;">';
+  h += '<div style="background:linear-gradient(160deg,#0F172A 0%,#1E293B 45%,#0F766E 130%);border-radius:18px;padding:38px 40px;margin-bottom:22px;color:#fff;position:relative;overflow:hidden;">';
   h += '<div style="position:absolute;top:-100px;right:-100px;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,rgba(0,201,219,.16) 0%,transparent 70%);"></div>';
   h += '<div style="font-size:10.5px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:#7FD4E8;margin-bottom:18px;position:relative;">The Book, At a Glance</div>';
   h += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:28px;position:relative;">';
@@ -8945,7 +8966,7 @@ function partV(){
   const topClients0 = carrierList.slice(0,3);
   const top3Reserves0 = topClients0.reduce((s,[,d])=>s+d.reserve, 0);
   const otherReserves0 = Math.max(0, totalReserves-top3Reserves0);
-  const donutColorsT = ['#0056D2','#00C9DB','#A16207','#94A3B8'];
+  const donutColorsT = ['#0F766E','#00C9DB','#A16207','#94A3B8'];
   const donutSegsT = topClients0.map(([name,d]) => ({label:name, pct: totalReserves ? (d.reserve/totalReserves)*100 : 0}));
   donutSegsT.push({label:'Everyone Else', pct: totalReserves ? (otherReserves0/totalReserves)*100 : 0});
 
@@ -9006,7 +9027,7 @@ function partV(){
   // visible at a glance, not just a percentage to read.
   const donutSegs = topClients.map(([name,d]) => ({name, pct: totalReserves ? (d.reserve/totalReserves)*100 : 0}));
   const otherPct = Math.max(0, 100 - donutSegs.reduce((s,d)=>s+d.pct,0));
-  const donutColors = ['#0056D2','#00C9DB','#A16207','#94A3B8'];
+  const donutColors = ['#0F766E','#00C9DB','#A16207','#94A3B8'];
   let cumulative = 0;
   const R = 15.9155; // circumference-normalized radius trick for stroke-dasharray percentages
   h += '<div style="display:flex;align-items:center;gap:18px;padding:6px 0 12px;">';
@@ -9155,7 +9176,7 @@ function partV(){
   CASES.forEach(c => { const rc = c.rootCause || 'Other'; byRootCause[rc] = (byRootCause[rc]||0)+1; });
   const rcEntries = Object.entries(byRootCause).sort((a,b)=>b[1]-a[1]).slice(0,6);
   const rcTotal = rcEntries.reduce((s,[,n])=>s+n,0) || 1;
-  const rcColors = ['#6D28D9','#0056D2','#00C9DB','#B45309','#DC2626','#059669'];
+  const rcColors = ['#6D28D9','#0F766E','#00C9DB','#B45309','#DC2626','#059669'];
   const rcR = 15.9155, rcCirc = 2*Math.PI*rcR;
   h += '<div style="display:flex;align-items:center;gap:20px;margin-bottom:14px;">';
   h += '<svg viewBox="0 0 42 42" style="width:110px;height:110px;flex-shrink:0;transform:rotate(-90deg);">';
@@ -9346,7 +9367,7 @@ function execTotalLitigationSummaryV(){
      product feels like one coherent brand across both dashboards
      leadership will actually be shown in a sales conversation. ── */
   const cciTrend = avgIdx >= 60;
-  h += '<div style="background:linear-gradient(160deg,#001C41 0%,#012a5e 45%,#0056D2 130%);border-radius:18px;padding:38px 40px;margin-bottom:18px;color:#fff;position:relative;overflow:hidden;">';
+  h += '<div style="background:linear-gradient(160deg,#0F172A 0%,#1E293B 45%,#0F766E 130%);border-radius:18px;padding:38px 40px;margin-bottom:18px;color:#fff;position:relative;overflow:hidden;">';
   h += '<div style="position:absolute;top:-100px;right:-100px;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,rgba(0,201,219,.16) 0%,transparent 70%);"></div>';
   h += '<div style="font-size:10.5px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:#7FD4E8;margin-bottom:18px;position:relative;">Company-Wide Litigation, In One Glance</div>';
   h += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:28px;position:relative;">';
@@ -9367,7 +9388,7 @@ function execTotalLitigationSummaryV(){
   h += '</div>';
 
   h += '<div class="card" style="margin-bottom:18px;background:linear-gradient(135deg,var(--surf) 0%,var(--surf2) 100%);border:1px solid var(--line);">';
-  h += '<div class="sh"><span>📊 Total Litigation Summary — Company-Wide</span><span style="color:var(--dim);font-weight:500;">Live snapshot · updates automatically</span></div>';
+  h += '<div class="sh"><span>Total Litigation Summary — Company-Wide</span><span style="color:var(--dim);font-weight:500;">Live snapshot · updates automatically</span></div>';
   h += '<div class="kpi-grid" style="margin-bottom:0;">';
   const kpis = [
     ['Total Litigation', CASES.length, 'var(--pri)', open.length+' open · '+closed.length+' closed'],
@@ -9666,7 +9687,7 @@ function execGlanceV(){
     }
   });
   actionItems.sort((a,b) => a.urgency - b.urgency);
-  h += '<div class="card" style="margin-bottom:14px;"><div class="sh"><span>🔔 Needs Your Attention</span><span style="color:var(--dim);font-weight:500;">'+actionItems.length+' open item'+(actionItems.length!==1?'s':'')+'</span></div>';
+  h += '<div class="card" style="margin-bottom:14px;"><div class="sh"><span>Needs Your Attention</span><span style="color:var(--dim);font-weight:500;">'+actionItems.length+' open item'+(actionItems.length!==1?'s':'')+'</span></div>';
   if (actionItems.length === 0) {
     h += '<div style="color:var(--green);font-size:12.5px;font-weight:600;padding:8px 0;">✓ Nothing urgent right now — no SOL/trial deadlines inside their windows, no pending authority requests, no matters over budget.</div>';
   } else {
@@ -9712,7 +9733,7 @@ function execGlanceV(){
   const underReserved = CASES.filter(c => c.status!=='Closed' && c.exposure.likelyExposure && (c.insurance.reserveAmount/c.exposure.likelyExposure) < 0.7)
     .map(c => ({c, gap: (c.exposure.likelyExposure||0) - (c.insurance.reserveAmount||0)}))
     .sort((a,b) => b.gap - a.gap);
-  h += '<div class="card" style="margin-top:14px;"><div class="sh"><span>💰 Reserve Adequacy</span><span style="color:var(--dim);font-weight:500;">Reserves vs. likely exposure, portfolio-wide</span></div>';
+  h += '<div class="card" style="margin-top:14px;"><div class="sh"><span>Reserve Adequacy</span><span style="color:var(--dim);font-weight:500;">Reserves vs. likely exposure, portfolio-wide</span></div>';
   h += '<div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap;margin-bottom:'+(underReserved.length?'14px':'0')+';">';
   h += '<div style="text-align:center;"><div class="serif" style="font-size:36px;font-weight:700;color:'+(reserveRatio>=90?'var(--green)':reserveRatio>=70?'var(--gold)':'var(--red)')+';">'+reserveRatio+'%</div><div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:2px;">Reserves / Exposure</div></div>';
   h += '<div style="text-align:center;"><div class="serif" style="font-size:22px;font-weight:700;">'+fV(totReserves)+'</div><div style="font-size:10px;color:var(--muted);">Total Reserves</div></div>';
@@ -9766,7 +9787,7 @@ function execGlanceV(){
   });
 
   /* ── 5. OUTCOMES SNAPSHOT — are we actually winning? ── */
-  h += '<div class="card" style="margin-top:14px;"><div class="sh"><span>📈 Outcomes Snapshot</span></div>';
+  h += '<div class="card" style="margin-top:14px;"><div class="sh"><span>Outcomes Snapshot</span></div>';
   h += '<div style="display:flex;gap:28px;flex-wrap:wrap;">';
   const outcomeStats = [
     ['Win Rate', winRate+'%', winRate>=60?'var(--green)':'var(--gold)'],
@@ -11486,7 +11507,7 @@ function teamModalV(){
    password screen's shape, but on success logs the new user
    straight in rather than sending them back to a plain sign-in form. */
 function acceptInviteScreenV(){
-  let h = '<div style="min-height:100vh;background:linear-gradient(160deg,#001C41 0%,#012a5e 45%,#0056D2 130%);display:flex;align-items:center;justify-content:center;padding:24px;">';
+  let h = '<div style="min-height:100vh;background:linear-gradient(160deg,#0F172A 0%,#1E293B 45%,#0F766E 130%);display:flex;align-items:center;justify-content:center;padding:24px;">';
   h += '<div style="width:100%;max-width:400px;">';
   h += '<div class="card" style="padding:30px 28px;">';
   h += '<div class="serif" style="font-size:20px;font-weight:700;color:var(--ink);margin-bottom:6px;">You\'ve been invited</div>';
@@ -11635,7 +11656,7 @@ function activityHubV(){
   else if (range === '30d') filtered = filtered.filter(a => new Date(a.date) > now - 30*864e5);
   if (filt !== 'all') filtered = filtered.filter(a => a.type === filt);
 
-  const typeColors = {'Status Update':'#1F4E8C','Filing':'#5B21B6','Court Order':'#B91C1C','Settlement':'#047857','Discovery':'#0891B2','Billing':'#B45309','Compliance':'#9D174D','Coverage':'#6B4226','Mediation Result':'#7C2D12','Deposition':'#1E40AF','Case Opened':'#059669','Task Completed':'#475569'};
+  const typeColors = {'Status Update':'#1F4E8C','Filing':'#5B21B6','Court Order':'#B91C1C','Settlement':'#047857','Discovery':'#0891B2','Billing':'#B45309','Compliance':'#9D174D','Coverage':'#6B4226','Mediation Result':'#7C2D12','Deposition':'#115E59','Case Opened':'#059669','Task Completed':'#475569'};
 
   let h = '<div class="wrap">';
   h += '<div class="hero"><div class="hero-l"><div class="hero-eyebrow">Recent Activity</div>';
@@ -12421,7 +12442,7 @@ function apiHubV(forceTab){
   ];
   h += '<table><thead><tr><th>Method</th><th>Endpoint</th><th>Purpose</th></tr></thead><tbody>';
   endpoints.forEach(([m,e,d]) => {
-    const mCol = m==='GET'?'#1D4ED8':m==='POST'?'#047857':m==='PATCH'?'#B45309':'#B91C1C';
+    const mCol = m==='GET'?'#0F766E':m==='POST'?'#047857':m==='PATCH'?'#B45309':'#B91C1C';
     h += '<tr><td><span class="tag" style="background:'+mCol+'18;color:'+mCol+';font-weight:700;">'+m+'</span></td><td style="font-family:monospace;font-size:11.5px;">'+esc(e)+'</td><td style="font-size:11.5px;color:var(--muted);">'+esc(d)+'</td></tr>';
   });
   h += '</tbody></table>';
@@ -12517,7 +12538,7 @@ function onbCopyWelcome(orgId){
   if (navigator.clipboard) navigator.clipboard.writeText(t).then(()=>st({onbSaved:'Welcome text copied'})).catch(()=>prompt('Copy this text:', t));
   else prompt('Copy this text:', t);
 }
-const ONB_TONE = {green:['#ECFDF5','#047857'], amber:['#FFFBEB','#B45309'], red:['#FEF2F2','#B91C1C'], blue:['#EFF6FF','#1D4ED8']};
+const ONB_TONE = {green:['#ECFDF5','#047857'], amber:['#FFFBEB','#B45309'], red:['#FEF2F2','#B91C1C'], blue:['#F0FDFA','#0F766E']};
 function onbBadge(h){ const t = ONB_TONE[h.tone] || ONB_TONE.blue; return '<span style="display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:'+t[0]+';color:'+t[1]+';">'+esc(h.label)+'</span>'; }
 function onbDateLabel(d){ return d ? esc(String(d).slice(0,10)) : '—'; }
 function onbAgo(days){ return days === null || days === undefined ? 'never' : days === 0 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago'; }
@@ -13564,7 +13585,7 @@ function hcLegacyReportV(r){
 }
 function hcM(v){ v=Number(v)||0; return v>=1e6 ? '$'+(v/1e6).toFixed(1).replace(/\.0$/,'')+'M' : v>=1e3 ? '$'+Math.round(v/1e3)+'K' : '$'+Math.round(v); }
 function hcBar(p, color){
-  return '<div style="background:#E5E7EB;border-radius:4px;height:8px;overflow:hidden;min-width:60px;"><div style="width:'+Math.max(0,Math.min(100,p))+'%;height:100%;background:'+(color||'#2563EB')+';"></div></div>';
+  return '<div style="background:#E5E7EB;border-radius:4px;height:8px;overflow:hidden;min-width:60px;"><div style="width:'+Math.max(0,Math.min(100,p))+'%;height:100%;background:'+(color||'#0D9488')+';"></div></div>';
 }
 function hcSec(title, sub, body, cls){
   return '<div class="hc-sec '+(cls||'')+'" style="margin-top:22px;"><div style="font-weight:700;font-size:14px;border-bottom:2px solid #0B1220;padding-bottom:4px;margin-bottom:10px;">'+title+(sub?'<span style="font-weight:500;font-size:11.5px;color:var(--dim);margin-left:8px;">'+sub+'</span>':'')+'</div>'+body+'</div>';
@@ -13639,13 +13660,13 @@ function hcReportV(r){
 
   // Workload
   const wl = R.workload, maxOpen = Math.max.apply(null, wl.attorneys.map(a=>a.open).concat([wl.unassigned.count,1]));
-  let wlRows = wl.attorneys.map(a=>({cells:[esc(a.name)+(a.overloaded?' <span style="color:#B91C1C;font-size:10.5px;font-weight:700;">overloaded</span>':''), a.open, hcBar(a.open/maxOpen*100, a.overloaded?'#B91C1C':'#2563EB'), fM(a.value), a.stale]}));
+  let wlRows = wl.attorneys.map(a=>({cells:[esc(a.name)+(a.overloaded?' <span style="color:#B91C1C;font-size:10.5px;font-weight:700;">overloaded</span>':''), a.open, hcBar(a.open/maxOpen*100, a.overloaded?'#B91C1C':'#0D9488'), fM(a.value), a.stale]}));
   if (wl.unassigned.count) wlRows.unshift({cells:['<span style="color:#B45309;font-weight:700;">Unassigned</span>', wl.unassigned.count, hcBar(wl.unassigned.count/maxOpen*100,'#B45309'), fM(wl.unassigned.value), '']});
   h += hcSec('Attorney workload','median '+wl.medianOpen+' open per attorney', wlRows.length ? hcTbl(['Attorney','Open','','Exposure','Quiet 30+ days'], wlRows, ['left','right','left','right','right']) : '<div style="font-size:13px;">No attorney data in this export.</div>', 'hc-detail');
 
   // Aging
   const ag = R.aging, agTbl = (title, arr, color) => '<div style="flex:1 1 280px;"><div style="font-size:12px;font-weight:600;margin-bottom:4px;">'+title+'</div>'+hcTbl(['Bucket','Files','','Reserves'], arr.map(b=>({cells:[esc(b.label), b.count, hcBar(R.matterCount?b.count/R.matterCount*100:0,color), fM(b.reserves)]})), ['left','right','left','right'])+'</div>';
-  h += hcSec('Aging and silence', ag.oldAndSilent ? plural(ag.oldAndSilent,'file')+' open over a year and quiet for 60+ days' : '', '<div style="display:flex;gap:20px;flex-wrap:wrap;">'+agTbl('Age of file (from filing date)', ag.byFileAge, '#2563EB')+agTbl('Days since last activity', ag.bySilence, '#B45309')+'</div>'+(ag.noActivityDate?'<div style="font-size:11px;color:var(--dim);margin-top:6px;">'+plural(ag.noActivityDate,'file')+' had no activity date in the export.</div>':''), 'hc-detail');
+  h += hcSec('Aging and silence', ag.oldAndSilent ? plural(ag.oldAndSilent,'file')+' open over a year and quiet for 60+ days' : '', '<div style="display:flex;gap:20px;flex-wrap:wrap;">'+agTbl('Age of file (from filing date)', ag.byFileAge, '#0D9488')+agTbl('Days since last activity', ag.bySilence, '#B45309')+'</div>'+(ag.noActivityDate?'<div style="font-size:11px;color:var(--dim);margin-top:6px;">'+plural(ag.noActivityDate,'file')+' had no activity date in the export.</div>':''), 'hc-detail');
 
   // Reserve adequacy
   const ra = R.reserveAdequacy;
@@ -13666,7 +13687,7 @@ function hcReportV(r){
 
   // Concentration
   const cc = R.concentration, share = (title, arr, color) => '<div style="flex:1 1 260px;"><div style="font-size:12px;font-weight:600;margin-bottom:4px;">'+title+'</div>'+hcTbl(['','Files','','Share'], arr.map(x=>({cells:[esc(x.name), x.count, hcBar(x.pct,color), x.pct+'%']})), ['left','right','left','right'])+'</div>';
-  let ccb = '<div style="display:flex;gap:20px;flex-wrap:wrap;">'+share('By carrier', cc.carriers, '#2563EB')+share('By matter type', cc.types, '#7C3AED')+share('By attorney', cc.attorneys, '#0F766E')+'</div>';
+  let ccb = '<div style="display:flex;gap:20px;flex-wrap:wrap;">'+share('By carrier', cc.carriers, '#0D9488')+share('By matter type', cc.types, '#7C3AED')+share('By attorney', cc.attorneys, '#0F766E')+'</div>';
   ccb += '<div style="font-size:12px;font-weight:600;margin:12px 0 4px;">Ten largest exposures <span style="font-weight:500;color:var(--dim);">('+cc.top10Pct+'% of the book)</span></div>'+hcTbl(['Matter','Type','Carrier','Attorney','Exposure','Share'], cc.largest.map(x=>({cells:[esc(x.client), esc(x.type), esc(x.carrier), esc(x.attorney), fM(x.value), x.pct+'%']})), ['left','left','left','left','right','right']);
   h += hcSec('Concentration','', ccb, 'hc-detail');
 
@@ -15571,7 +15592,7 @@ function premiumHubV(){
   open.forEach(x => { h += '<option value="'+esc(x.id)+'"'+(x.id===c.id?' selected':'')+'>'+esc((x.matterNo||x.id)+' · '+x.client+' · '+(x.attorney||'Unassigned'))+'</option>'; });
   h += '</select></div>';
   h += sentinelPanelV(c);
-  h += '<div class="card" style="padding:16px 18px;border-top:3px solid #1D4ED8;margin-top:14px;max-width:560px;"><div style="font-weight:700;font-size:14px;">🎯 Sentinel Match</div><div style="font-size:12px;color:var(--muted);line-height:1.55;margin:5px 0 10px;">Recommends the best-fit attorney for each unassigned matter, using workload and matter type, then notifies them.</div><button class="btn btn-pri" onclick="st({role:\'litigation\',caseId:null,showAssignCases:true})">Open Assign Cases</button></div>';
+  h += '<div class="card" style="padding:16px 18px;border-top:3px solid #0F766E;margin-top:14px;max-width:560px;"><div style="font-weight:700;font-size:14px;">🎯 Sentinel Match</div><div style="font-size:12px;color:var(--muted);line-height:1.55;margin:5px 0 10px;">Recommends the best-fit attorney for each unassigned matter, using workload and matter type, then notifies them.</div><button class="btn btn-pri" onclick="st({role:\'litigation\',caseId:null,showAssignCases:true})">Open Assign Cases</button></div>';
   h += '</div>';
   return h;
 }
