@@ -9306,6 +9306,7 @@ const EXEC_TABS = [
   ['attorneys','Attorney Performance'],
   ['trends','Trends'],
   ['risk','Risk & Alerts'],
+  ['strategy','Strategy'],
   ['reports','Detailed Reports']
 ];
 function execSubNav(){
@@ -9333,11 +9334,516 @@ function execV(){
   else if (S.execTab === 'attorneys') h += execAttorneyPerfV();
   else if (S.execTab === 'trends') h += execTrendsV();
   else if (S.execTab === 'risk') h += execRiskV();
+  else if (S.execTab === 'strategy') h += strategyV();
   else if (S.execTab === 'reports') h += execReportsV();
   else h += execGlanceV();
 
   h += '</div>';
   return h;
+}
+
+/* ── STRATEGIC FEATURES: calculations ──────────────────────────────
+   Pure functions over CASES. No DOM, no network. Kept separate from the
+   screens so the numbers can be tested on their own. Every estimate says
+   how it was made and how many matters it rests on. ─────────────── */
+const STRAT_DAY = 864e5;
+const stratSum = (arr, f) => arr.reduce((s, c) => s + (Number(f(c)) || 0), 0);
+const stratDays = (iso, now) => {
+  if (!iso) return null;
+  const t = new Date(iso).getTime();
+  if (isNaN(t)) return null;
+  return Math.round((t - (now || Date.now())) / STRAT_DAY);
+};
+const stratMedian = a => {
+  if (!a.length) return null;
+  const s = a.slice().sort((x, y) => x - y), m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+const stratPct = (a, p) => {
+  if (!a.length) return null;
+  const s = a.slice().sort((x, y) => x - y), i = (s.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i);
+  return s[lo] + (s[hi] - s[lo]) * (i - lo);
+};
+const stratDemand = c => (c.exposure && c.exposure.demandAmount) || c.value || 0;
+const stratExposure = c => (c.exposure && c.exposure.likelyExposure) || c.value || 0;
+const stratReserve = c => (c.insurance && c.insurance.reserveAmount) || 0;
+const stratBilled = c => (c.billing && c.billing.totalBilled) || 0;
+const stratPaid = c => (c.billing && c.billing.totalPaid) || 0;
+const stratSettle = c => (c.exposure && c.exposure.settlementAmount) || 0;
+const stratIsOpen = c => c.status !== 'Closed';
+const stratIsClosed = c => c.status === 'Closed';
+
+/* 1. Exposure waterfall: exposure → reserves → billed → paid → remaining risk */
+function stratWaterfall(cases) {
+  const exposure = stratSum(cases, stratExposure);
+  const reserves = stratSum(cases, stratReserve);
+  const billed = stratSum(cases, stratBilled);
+  const paid = stratSum(cases, stratPaid);
+  return {
+    exposure, reserves, billed, paid,
+    unpaid: Math.max(0, billed - paid),
+    remaining: Math.max(0, exposure - paid),
+    reserveGap: Math.max(0, exposure - reserves),
+  };
+}
+
+/* 2. Carrier scorecards. Benchmarks are against this firm's own book
+   (peer carriers would need data from other customers). */
+function stratWinRate(closed) {
+  if (!closed.length) return null;
+  return Math.round(closed.filter(c => stratSettle(c) < stratDemand(c)).length / closed.length * 100);
+}
+function stratCarriers(cases) {
+  const by = {};
+  cases.forEach(c => {
+    const k = (c.insurance && c.insurance.carrier) || 'Unassigned';
+    (by[k] = by[k] || []).push(c);
+  });
+  const firmWin = stratWinRate(cases.filter(stratIsClosed));
+  return Object.keys(by).map(carrier => {
+    const list = by[carrier];
+    const closed = list.filter(stratIsClosed);
+    const win = stratWinRate(closed);
+    const exp = stratSum(list, stratExposure);
+    const ratios = list.filter(c => stratReserve(c) > 0 && stratExposure(c) > 0).map(c => {
+      const r = stratReserve(c) / stratExposure(c);
+      return Math.min(r, 1 / r);
+    });
+    return {
+      carrier,
+      matters: list.length,
+      open: list.length - closed.length,
+      winRate: win,
+      winVsFirm: (win === null || firmWin === null) ? null : win - firmWin,
+      avgCycle: closed.length ? Math.round(stratSum(closed, daysOpen) / closed.length) : null,
+      costRatio: exp ? Math.round(stratSum(list, stratBilled) / exp * 1000) / 10 : null,
+      reserveAccuracy: ratios.length ? Math.round(ratios.reduce((a, b) => a + b, 0) / ratios.length * 100) : null,
+    };
+  }).sort((a, b) => b.matters - a.matters);
+}
+
+/* 3. SOL and deadline risk. Days to crisis = days until the earlier of the
+   SOL date and 30 days before trial (trial prep window). Rule-based. */
+function stratSolRisk(cases, now) {
+  return cases.filter(stratIsOpen).map(c => {
+    const sol = stratDays(c.keyDates && c.keyDates.sol, now);
+    const trial = stratDays(c.keyDates && c.keyDates.trial, now);
+    const candidates = [];
+    if (sol !== null) candidates.push(sol);
+    if (trial !== null && trial >= 0) candidates.push(trial - 30);
+    const crisis = candidates.length ? Math.min(...candidates) : null;
+    const band = crisis === null ? 'missing' : crisis <= 30 ? 'critical' : crisis <= 90 ? 'high' : crisis <= 180 ? 'watch' : 'ok';
+    const action = {
+      critical: 'Confirm the deadline today and escalate to the GC.',
+      high: 'Confirm the deadline with defense counsel this week.',
+      watch: 'Put the deadline on the calendar and review in 30 days.',
+      ok: 'No action needed yet.',
+      missing: 'Record the SOL date. Risk scoring needs it.',
+    }[band];
+    return {
+      id: c.id, matterNo: c.matterNo, client: c.client,
+      carrier: (c.insurance && c.insurance.carrier) || '',
+      sol, trial, crisis, band, action,
+      gap: Math.max(0, stratExposure(c) - stratReserve(c)),
+    };
+  }).sort((a, b) => (a.crisis === null ? 99999 : a.crisis) - (b.crisis === null ? 99999 : b.crisis));
+}
+
+/* 4. Escalation rules. A rule fires when trial is within trialDays and the
+   reserve gap is over gapOver. Firing creates one task per rule per matter. */
+const STRAT_DEFAULT_RULES = [{ id: 'r1', name: 'Trial soon with a reserve gap', trialDays: 60, gapOver: 1000000, role: 'Practice manager' }];
+function stratEscalations(cases, rules, now) {
+  const out = [];
+  cases.filter(stratIsOpen).forEach(c => {
+    const trial = stratDays(c.keyDates && c.keyDates.trial, now);
+    const gap = Math.max(0, stratExposure(c) - stratReserve(c));
+    (rules || []).forEach(r => {
+      if (trial !== null && trial >= 0 && trial <= Number(r.trialDays) && gap > Number(r.gapOver)) {
+        out.push({ caseId: c.id, matterNo: c.matterNo, client: c.client, rule: r, trial, gap, taskId: 'esc-' + r.id });
+      }
+    });
+  });
+  return out;
+}
+
+/* 5. Workload forecast over the next 60 days. Each open matter counts 1,
+   each trial in 60 days adds 1, each SOL in 60 days adds 0.5. */
+function stratWorkload(cases, capacity, now) {
+  const by = {};
+  cases.filter(stratIsOpen).forEach(c => {
+    const a = c.attorney || 'Unassigned';
+    const b = by[a] = by[a] || { attorney: a, open: 0, trials60: 0, sol60: 0 };
+    b.open++;
+    const t = stratDays(c.keyDates && c.keyDates.trial, now);
+    if (t !== null && t >= 0 && t <= 60) b.trials60++;
+    const s = stratDays(c.keyDates && c.keyDates.sol, now);
+    if (s !== null && s >= 0 && s <= 60) b.sol60++;
+  });
+  return Object.keys(by).map(k => {
+    const b = by[k];
+    const projected = Math.round((b.open + b.trials60 + 0.5 * b.sol60) * 10) / 10;
+    return Object.assign({}, b, { projected, capacity, overBy: Math.max(0, Math.round((projected - capacity) * 10) / 10) });
+  }).sort((a, b) => b.projected - a.projected);
+}
+
+/* 6. Reserve estimate. Expected reserve = exposure × the median reserve-to-exposure
+   ratio of other open or closed matters in the same practice. An estimate, not advice. */
+function stratReserveEstimates(cases) {
+  return cases.filter(stratIsOpen).map(c => {
+    const ratios = cases
+      .filter(o => o.id !== c.id && o.practice === c.practice && stratReserve(o) > 0 && stratExposure(o) > 0)
+      .map(o => stratReserve(o) / stratExposure(o));
+    const med = stratMedian(ratios);
+    const expected = med === null ? null : Math.round(stratExposure(c) * med);
+    const n = ratios.length;
+    return {
+      id: c.id, matterNo: c.matterNo, client: c.client,
+      reserve: stratReserve(c), expected,
+      gap: expected === null ? null : expected - stratReserve(c),
+      peers: n,
+      confidence: n >= 10 ? 'Moderate' : n >= 3 ? 'Low' : 'Not enough data',
+    };
+  }).sort((a, b) => Math.abs(b.gap || 0) - Math.abs(a.gap || 0));
+}
+
+/* 7. Outcome range. Uses closed matters in the same practice: settlement ÷ demand,
+   middle half of outcomes (25th to 75th percentile), applied to each open demand. */
+function stratOutcomeRanges(cases) {
+  const closed = cases.filter(c => stratIsClosed(c) && stratDemand(c) > 0 && stratSettle(c) > 0);
+  return cases.filter(stratIsOpen).map(c => {
+    const d = stratDemand(c);
+    const ratios = closed.filter(o => o.practice === c.practice).map(o => stratSettle(o) / stratDemand(o));
+    const base = { id: c.id, matterNo: c.matterNo, client: c.client, demand: d, n: ratios.length };
+    if (ratios.length < 3 || !d) {
+      return Object.assign(base, { low: null, high: null, note: 'Not enough closed ' + (c.practice || 'matters') + ' cases yet (need 3).' });
+    }
+    return Object.assign(base, {
+      low: Math.round(d * stratPct(ratios, 0.25)),
+      high: Math.round(d * stratPct(ratios, 0.75)),
+      note: 'Based on ' + ratios.length + ' closed ' + (c.practice || 'matters') + ' cases.',
+    });
+  });
+}
+
+/* 8. Precedents: closed matters that look like this one. */
+function stratPrecedents(cases, c, limit) {
+  return cases.filter(o => stratIsClosed(o) && o.id !== c.id).map(o => {
+    let score = 0; const why = [];
+    if (o.practice === c.practice) { score += 3; why.push('same practice'); }
+    if (o.state && o.state === c.state) { score += 2; why.push('same state'); }
+    if (o.insurance && c.insurance && o.insurance.carrier === c.insurance.carrier) { score += 1; why.push('same carrier'); }
+    const e = stratExposure(c), oe = stratExposure(o);
+    if (e && oe && Math.abs(oe - e) / e <= 0.5) { score += 2; why.push('similar exposure'); }
+    return { matter: o, score, why };
+  }).filter(x => x.score >= 3).sort((a, b) => b.score - a.score).slice(0, limit || 5);
+}
+
+/* 9. Stress test: if the largest open matters all go against us at the full demand. */
+function stratStress(cases, n) {
+  const open = cases.filter(stratIsOpen).sort((a, b) => stratExposure(b) - stratExposure(a)).slice(0, n || 5);
+  const worstOf = c => Math.max(stratDemand(c), stratExposure(c));
+  const current = stratSum(open, stratReserve);
+  const worst = stratSum(open, worstOf);
+  return {
+    matters: open.map(c => ({ matterNo: c.matterNo, client: c.client, reserve: stratReserve(c), worst: worstOf(c), shortfall: Math.max(0, worstOf(c) - stratReserve(c)) })),
+    current, worst, shortfall: Math.max(0, worst - current),
+  };
+}
+
+/* 10. Lifecycle benchmarks by practice or state, from this firm's closed matters. */
+function stratLifecycle(cases, key) {
+  const groups = {};
+  cases.filter(stratIsClosed).forEach(c => {
+    const k = c[key] || 'Unknown';
+    (groups[k] = groups[k] || []).push(c);
+  });
+  return Object.keys(groups).map(k => {
+    const list = groups[k];
+    return {
+      group: k, closed: list.length,
+      avgDays: Math.round(stratSum(list, daysOpen) / list.length),
+      avgSettle: Math.round(stratSum(list, stratSettle) / list.length),
+      winRate: stratWinRate(list),
+    };
+  }).sort((a, b) => b.closed - a.closed);
+}
+
+/* Compact data for the AI decision brief and strategy notes. Only figures the
+   app already calculates are sent. */
+function stratBriefInput(cases, now) {
+  const w = stratWaterfall(cases);
+  return JSON.stringify({
+    totals: { exposure: w.exposure, reserves: w.reserves, reserveGap: w.reserveGap, billed: w.billed, paid: w.paid, openMatters: cases.filter(stratIsOpen).length },
+    urgentDeadlines: stratSolRisk(cases, now).filter(x => x.band === 'critical' || x.band === 'high').slice(0, 6)
+      .map(x => ({ matter: x.matterNo, client: x.client, daysToCrisis: x.crisis, band: x.band, gap: x.gap })),
+    reserveEstimates: stratReserveEstimates(cases).slice(0, 6).map(x => ({ matter: x.matterNo, reserve: x.reserve, expected: x.expected, gap: x.gap, confidence: x.confidence })),
+    overloadedAttorneys: stratWorkload(cases, 12, now).filter(x => x.overBy > 0).map(x => ({ attorney: x.attorney, projected60d: x.projected, capacity: x.capacity })),
+    topOpenByExposure: cases.filter(stratIsOpen).sort((a, b) => stratExposure(b) - stratExposure(a)).slice(0, 5)
+      .map(c => ({ matter: c.matterNo, client: c.client, practice: c.practice, carrier: c.insurance && c.insurance.carrier, status: c.status, exposure: stratExposure(c), reserve: stratReserve(c), demand: stratDemand(c) })),
+  });
+}
+
+/* ── STRATEGY TAB: screens (Executive dashboard → Strategy) ──────────
+   Uses the calculations in strategic-calc.js. Each section says how its
+   numbers were made. Nothing here is sent anywhere except the Sentinel
+   brief button, which sends only the figures shown on this tab. ───── */
+(function(){
+  const s = document.createElement('style');
+  s.textContent = '.strat-sub{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.5}' +
+    '.strat-note{font-size:12px;color:var(--ink);background:#F0FDFA;border:1px solid #CCFBF1;border-radius:10px;padding:10px 14px;margin-bottom:14px;line-height:1.5}' +
+    '.strat-brief{font-size:13px;line-height:1.6;margin-top:12px;padding:12px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line)}';
+  document.head.appendChild(s);
+})();
+
+function stratSection(title, body, sub){
+  return '<div class="card"><div class="sh"><span>'+title+'</span></div>'+body+(sub?'<div class="strat-sub">'+sub+'</div>':'')+'</div>';
+}
+function stratTable(head, rows){
+  return '<div style="overflow-x:auto;"><table><thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+
+    rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+}
+function stratEmpty(msg){
+  return '<div style="padding:18px;color:var(--muted);font-size:12px;text-align:center;">'+msg+'</div>';
+}
+
+/* 1. Exposure waterfall (open matters) */
+function stratWaterfallV(){
+  const w = stratWaterfall(CASES.filter(stratIsOpen));
+  const rows = [['Likely exposure', w.exposure], ['Reserves held', w.reserves], ['Billed to date', w.billed], ['Paid to date', w.paid], ['Reserve gap (exposure minus reserves)', w.reserveGap]];
+  const max = Math.max(1, ...rows.map(r => r[1]));
+  const bars = rows.map(([label, v]) =>
+    '<div style="display:flex;align-items:center;gap:10px;margin:7px 0;">' +
+    '<div style="width:230px;font-size:12px;color:var(--muted);">'+label+'</div>' +
+    '<div style="flex:1;background:var(--bg);border-radius:6px;height:16px;overflow:hidden;"><div style="width:'+Math.round(v/max*100)+'%;height:100%;background:var(--pri2);"></div></div>' +
+    '<div style="width:80px;text-align:right;font-weight:700;font-size:12px;">'+fV(v)+'</div></div>'
+  ).join('');
+  const covered = w.exposure ? Math.round(w.reserves / w.exposure * 100) : 0;
+  return stratSection('Financial exposure waterfall', bars,
+    'Open matters only. Reserves cover '+covered+'% of likely exposure. Remaining risk after payments to date: '+fV(w.remaining)+'.');
+}
+
+/* 2. Carrier scorecards */
+function stratCarriersV(){
+  const list = stratCarriers(CASES);
+  if (!list.length) return stratSection('Carrier scorecards', stratEmpty('No matters yet.'));
+  const rows = list.map(r => [
+    esc(r.carrier), r.matters, r.open,
+    r.winRate === null ? '—' : r.winRate + '%',
+    r.winVsFirm === null ? '—' : (r.winVsFirm > 0 ? '+' : '') + r.winVsFirm + ' pts',
+    r.avgCycle === null ? '—' : r.avgCycle + ' days',
+    r.costRatio === null ? '—' : r.costRatio + '%',
+    r.reserveAccuracy === null ? '—' : r.reserveAccuracy + '%'
+  ]);
+  return stratSection('Carrier scorecards',
+    stratTable(['Carrier','Matters','Open','Win rate','vs. firm','Avg. days (closed)','Billed ÷ exposure','Reserve accuracy'], rows),
+    'Benchmarked against this firm\'s own book, because peer carriers need data from other customers. Win rate = closed matters that settled below demand. Reserve accuracy = how close reserves sit to exposure (100% = exact).');
+}
+
+/* 3. SOL and deadline risk */
+function stratSolV(){
+  const list = stratSolRisk(CASES, Date.now()).filter(x => x.band !== 'ok').slice(0, 12);
+  if (!list.length) return stratSection('SOL and deadline risk', stratEmpty('No deadline needs action right now.'));
+  const colors = { critical:'background:#FEE2E2;color:#991B1B', high:'background:#FEF3C7;color:#92400E', watch:'background:#E0F2FE;color:#075985', missing:'background:#F3F4F6;color:#374151' };
+  const rows = list.map(x => [
+    '<span class="row-link" style="font-weight:700;color:var(--pri2);cursor:pointer;" onclick="stCase(\''+esc(x.id)+'\')">'+esc((x.matterNo||x.id)+' '+x.client)+'</span>',
+    esc(x.carrier || '—'),
+    x.crisis === null ? '—' : (x.crisis < 0 ? 'Past due by '+(-x.crisis)+' days' : x.crisis+' days'),
+    '<span class="pill" style="'+(colors[x.band]||'')+'">'+x.band+'</span>',
+    esc(x.action)
+  ]);
+  return stratSection('SOL and deadline risk', stratTable(['Matter','Carrier','Days to crisis','Risk','Next step'], rows),
+    'Days to crisis = days to the SOL date, or to 30 days before trial, whichever comes first. Rule-based, not a legal opinion. Confirm each date with defense counsel.');
+}
+
+/* 4. Escalation rules */
+function stratLoadRules(){
+  if (S.escRules !== undefined || S.escLoading) return;
+  S.escLoading = true;
+  apiFetch('/api/org-settings/escalation_rules')
+    .then(r => st({ escRules: (r && Array.isArray(r.value)) ? r.value : STRAT_DEFAULT_RULES, escLoading: false }))
+    .catch(() => st({ escRules: STRAT_DEFAULT_RULES, escLoading: false, escNote: 'Showing the default rule. Only an owner or admin can save rules for the team.' }));
+}
+function stratReadRules(){
+  return (S.escRules || []).map((r, i) => ({
+    id: r.id,
+    name: (document.getElementById('er-name-'+i) || {}).value || r.name || 'Untitled rule',
+    trialDays: Number((document.getElementById('er-days-'+i) || {}).value) || Number(r.trialDays) || 60,
+    gapOver: Number((document.getElementById('er-gap-'+i) || {}).value) || 0,
+    role: (document.getElementById('er-role-'+i) || {}).value || r.role || 'Practice manager'
+  }));
+}
+function stratAddRule(){
+  const rules = stratReadRules();
+  rules.push({ id: 'r' + Date.now(), name: 'New rule', trialDays: 60, gapOver: 500000, role: 'Practice manager' });
+  st({ escRules: rules, escNote: '' });
+}
+function stratRemoveRule(i){
+  const rules = stratReadRules();
+  rules.splice(i, 1);
+  st({ escRules: rules, escNote: '' });
+}
+async function stratSaveRules(){
+  const rules = stratReadRules();
+  st({ escRules: rules, escNote: 'Saving…' });
+  try {
+    await apiFetch('/api/org-settings/escalation_rules', { method:'PUT', body: JSON.stringify({ value: rules }) });
+    st({ escNote: 'Saved for your whole team.' });
+  } catch (e) {
+    st({ escNote: 'Could not save for the team. Only an owner or admin can save rules.' });
+  }
+}
+function stratRulesForm(rules){
+  const rows = rules.map((r, i) =>
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;font-size:12px;">' +
+    '<input id="er-name-'+i+'" value="'+esc(r.name)+'" style="width:200px;">' +
+    'Trial within <input type="number" id="er-days-'+i+'" value="'+Number(r.trialDays)+'" style="width:70px;"> days and reserve gap over $' +
+    '<input type="number" id="er-gap-'+i+'" value="'+Number(r.gapOver)+'" style="width:120px;">' +
+    'task for <input id="er-role-'+i+'" value="'+esc(r.role)+'" style="width:150px;">' +
+    '<button class="btn btn-out" onclick="stratRemoveRule('+i+')">Remove</button></div>'
+  ).join('');
+  return rows +
+    '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
+    '<button class="btn btn-out" onclick="stratAddRule()">Add rule</button>' +
+    '<button class="btn btn-out" onclick="stratSaveRules()">Save for team</button>' +
+    '<span style="font-size:12px;color:var(--muted);">'+esc(S.escNote || '')+'</span></div>';
+}
+function stratCreateEscTasks(){
+  const hits = stratEscalations(CASES, S.escRules || [], Date.now());
+  let made = 0;
+  hits.forEach(h => {
+    const c = CASES.find(x => x.id === h.caseId);
+    if (!c) return;
+    c.tasks = c.tasks || [];
+    if (c.tasks.some(t => t.id === h.taskId)) return;
+    c.tasks.push({ id: h.taskId, title: 'Escalate to ' + h.rule.role + ': ' + h.rule.name, done: false, due: (c.keyDates && c.keyDates.trial) || '', assignedTo: c.attorney || '', priority: 'High', created: new Date().toISOString().slice(0,10) });
+    syncCaseToApi(c);
+    made++;
+  });
+  st({ escNote: made ? 'Created ' + made + ' task' + (made === 1 ? '' : 's') + '.' : 'Those tasks already exist.' });
+}
+function stratEscalationV(rules){
+  const hits = stratEscalations(CASES, rules, Date.now());
+  const hitsHtml = hits.length
+    ? stratTable(['Matter','Client','Trial in','Reserve gap','Rule'], hits.map(h => [esc(h.matterNo || h.caseId), esc(h.client), h.trial + ' days', fV(h.gap), esc(h.rule.name)])) +
+      '<button class="btn btn-out" style="margin-top:10px;" onclick="stratCreateEscTasks()">Create the escalation tasks</button>'
+    : stratEmpty('No matter meets a rule right now.');
+  return stratSection('Automated escalation rules', stratRulesForm(rules) + '<div style="margin-top:14px;">' + hitsHtml + '</div>',
+    'A rule creates a task for the role you choose when a trial is close and the reserve gap is large. Tasks are added once per matter and rule.');
+}
+
+/* 5. Workload forecast */
+function stratWorkloadV(){
+  const cap = S.stratCap || 12;
+  const rows = stratWorkload(CASES, cap, Date.now()).map(r => [
+    esc(r.attorney), r.open, r.trials60, r.sol60, r.projected, r.capacity,
+    r.overBy > 0 ? '<span style="color:var(--red);font-weight:700;">'+r.overBy+' over</span>' : '<span style="color:var(--muted);">within</span>'
+  ]);
+  const capInput = '<div style="margin-bottom:10px;font-size:12px;">Capacity per attorney <input type="number" value="'+cap+'" style="width:70px;" onchange="st({stratCap:Math.max(1,Number(this.value)||12)})"></div>';
+  return stratSection('Workload forecast (next 60 days)',
+    capInput + (rows.length ? stratTable(['Attorney','Open','Trials in 60 days','SOL dates in 60 days','Projected load','Capacity','Status'], rows) : stratEmpty('No open matters.')),
+    'Projected load = open matters + trials in the next 60 days + half of the SOL dates in the next 60 days. Capacity is your own number; set it to what each attorney can carry.');
+}
+
+/* 6. Predictive reserve estimate */
+function stratReserveV(){
+  const list = stratReserveEstimates(CASES).slice(0, 12);
+  if (!list.length) return stratSection('Predictive reserve estimate', stratEmpty('No open matters.'));
+  const rows = list.map(r => [
+    esc((r.matterNo || r.id) + ' ' + r.client), fV(r.reserve),
+    r.expected === null ? '—' : fV(r.expected),
+    r.gap === null ? '—' : (r.gap > 0 ? 'Short by ' : 'Over by ') + fV(Math.abs(r.gap)),
+    r.peers, esc(r.confidence)
+  ]);
+  return stratSection('Predictive reserve estimate',
+    stratTable(['Matter','Reserve held','Estimated reserve','Difference','Similar matters','Confidence'], rows),
+    'Estimated reserve = likely exposure × the typical reserve-to-exposure ratio of other matters in the same practice. Confidence is Moderate at 10 or more similar matters, Low at 3 to 9, and Not enough data below 3. An estimate to check, not a reserve recommendation.');
+}
+
+/* 7. Outcome probability ranges */
+function stratOutcomeV(){
+  const list = stratOutcomeRanges(CASES).slice(0, 12);
+  if (!list.length) return stratSection('Outcome probability ranges', stratEmpty('No open matters.'));
+  const rows = list.map(r => [
+    esc((r.matterNo || r.id) + ' ' + r.client), fV(r.demand),
+    r.low === null ? '—' : fV(r.low) + ' to ' + fV(r.high),
+    esc(r.note)
+  ]);
+  return stratSection('Outcome probability ranges',
+    stratTable(['Matter','Demand','Likely settlement range','Basis'], rows),
+    'The middle half of settlements in this firm\'s closed matters in the same practice, applied to each open demand. This shows a range, not a probability. It needs at least 3 closed matters in the practice.');
+}
+
+/* 8. Precedent finder */
+function stratPrecedentsV(){
+  const open = CASES.filter(stratIsOpen);
+  if (!open.length) return stratSection('Precedent finder', stratEmpty('No open matters.'));
+  const pick = CASES.find(c => c.id === S.precId) || open[0];
+  const opts = open.map(c => '<option value="'+esc(c.id)+'"'+(c.id === pick.id ? ' selected' : '')+'>'+esc((c.matterNo || c.id)+' '+c.client)+'</option>').join('');
+  const hits = stratPrecedents(CASES, pick, 5);
+  const table = hits.length
+    ? stratTable(['Closed matter','Settled for','Demand','Why it matches'], hits.map(h => [esc((h.matter.matterNo || h.matter.id) + ' ' + h.matter.client), fV(stratSettle(h.matter)), fV(stratDemand(h.matter)), esc(h.why.join(', '))]))
+    : stratEmpty('No closed matters look similar yet.');
+  return stratSection('Precedent finder',
+    '<div style="margin-bottom:10px;"><select onchange="st({precId:this.value})">'+opts+'</select></div>' + table,
+    'Closed matters that share practice, state, carrier or similar exposure. A match needs a score of 3 or more.');
+}
+
+/* 9. Sentinel decision brief (AI, figures only from this tab) */
+async function stratRunBrief(){
+  if (S.myFeatures && !S.myFeatures.ai_assistant) { alert('The AI assistant isn\'t included on your current plan. Contact your account team to add it.'); return; }
+  st({ briefLoad: true, briefOut: '' });
+  const q = 'Write a short decision brief for the claims leadership team using only the figures below. Give three decisions to make this week, each with the reason and the number behind it. Label anything that is marked as an estimate as an estimate. Do not invent figures. Figures: ' + stratBriefInput(CASES, Date.now());
+  try {
+    const data = await apiFetch('/api/ai/portfolio-query', { method:'POST', body: JSON.stringify({ query: q }) });
+    st({ briefLoad: false, briefOut: data.analysis || '' });
+  } catch (e) {
+    st({ briefLoad: false, briefOut: 'Sentinel could not write the brief: ' + e.message });
+  }
+}
+function stratBriefV(){
+  const out = S.briefOut ? '<div class="strat-brief">'+esc(S.briefOut).replace(/\n/g, '<br>')+'</div>' : '';
+  return stratSection('Sentinel decision brief',
+    '<button class="btn btn-out" onclick="stratRunBrief()"'+(S.briefLoad ? ' disabled' : '')+'>'+(S.briefLoad ? 'Writing…' : 'Write the brief')+'</button>' + out,
+    'Sentinel reads only the figures on this tab and writes three decisions with the number behind each. Estimates stay labeled as estimates. Check the figures before you act.');
+}
+
+/* 10. Portfolio stress test */
+function stratStressV(){
+  const s = stratStress(CASES, 5);
+  if (!s.matters.length) return stratSection('Portfolio stress test', stratEmpty('No open matters.'));
+  const rows = s.matters.map(m => [esc((m.matterNo || '') + ' ' + m.client), fV(m.reserve), fV(m.worst), fV(m.shortfall)]);
+  return stratSection('Portfolio stress test',
+    stratTable(['Largest open matters','Reserve held','Worst case','Shortfall'], rows) +
+    '<div class="strat-sub" style="color:var(--ink);">If these '+s.matters.length+' matters all went against us, reserves would fall short by '+fV(s.shortfall)+' ('+fV(s.current)+' held vs '+fV(s.worst)+' at risk).</div>',
+    'Worst case = the higher of demand and likely exposure for each matter. This is a what-if, not a forecast.');
+}
+
+/* 11. Litigation lifecycle benchmarks (internal) */
+function stratLifecycleV(){
+  const list = stratLifecycle(CASES, 'practice');
+  if (!list.length) return stratSection('Litigation lifecycle benchmarks', stratEmpty('No closed matters yet.'));
+  const rows = list.map(r => [esc(r.group), r.closed, r.avgDays + ' days', fV(r.avgSettle), r.winRate === null ? '—' : r.winRate + '%']);
+  return stratSection('Litigation lifecycle benchmarks',
+    stratTable(['Practice','Closed matters','Avg. days open','Avg. settlement','Win rate'], rows),
+    'Internal benchmarks from this firm\'s closed matters. Peer benchmarks need other customers\' data, which this app does not have.');
+}
+
+/* Strategy tab: every section, in the order agreed */
+function strategyV(){
+  stratLoadRules();
+  const rules = S.escRules || STRAT_DEFAULT_RULES;
+  return '<div class="strat-note">These are estimates built from this firm\'s own closed matters and the figures already in each file. They show direction, not a prediction. Each section says how its numbers were made.</div>' +
+    stratWaterfallV() +
+    stratCarriersV() +
+    stratSolV() +
+    stratEscalationV(rules) +
+    stratWorkloadV() +
+    stratReserveV() +
+    stratOutcomeV() +
+    stratStressV() +
+    stratLifecycleV() +
+    stratPrecedentsV() +
+    stratBriefV();
 }
 
 /* ── TOTAL LITIGATION SUMMARY ─────────────────────────────
