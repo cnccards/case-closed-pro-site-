@@ -626,8 +626,22 @@ DO $$ BEGIN
 -- single sign-on only switch (owner can require SSO once it has worked)
 ALTER TABLE sso_config ADD COLUMN IF NOT EXISTS enforce_sso BOOLEAN NOT NULL DEFAULT false;
 
--- Email verification (added October 2026). Existing accounts default to verified;
--- only new self-registrations are created with email_verified = false.
-ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT true;
-ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verify_hash TEXT;
-ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verify_expires_at TIMESTAMPTZ;
+-- Operations features: per-person opt-in for the morning digest (off by default).
+ALTER TABLE users ADD COLUMN IF NOT EXISTS digest_optin BOOLEAN NOT NULL DEFAULT false;
+
+-- ---------------------------------------------------------------
+-- Defense counsel workspace (read-only access for firms, bills tied to matters)
+-- ---------------------------------------------------------------
+ALTER TABLE firm_submissions ADD COLUMN IF NOT EXISTS case_id UUID;
+ALTER TABLE firm_submissions ADD COLUMN IF NOT EXISTS firm_org_id UUID;
+ALTER TABLE firm_submissions ADD COLUMN IF NOT EXISTS precheck JSONB;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'cases' AND policyname = 'cases_firm_shared_read') THEN
+    CREATE POLICY cases_firm_shared_read ON cases FOR SELECT
+      USING (EXISTS (SELECT 1 FROM case_access ca WHERE ca.case_id = cases.id AND ca.firm_org_id = current_setting('app.current_org_id', true)::uuid));
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'case_documents' AND policyname = 'case_documents_firm_read') THEN
+    CREATE POLICY case_documents_firm_read ON case_documents FOR SELECT
+      USING (EXISTS (SELECT 1 FROM case_access ca WHERE ca.case_id = case_documents.case_id AND ca.firm_org_id = current_setting('app.current_org_id', true)::uuid));
+  END IF;
+END $$;
