@@ -1213,6 +1213,8 @@ function closingBlockers(c){
   const blockers = [];
   const openLiens = (c.liens||[]).filter(l => l.status !== 'Resolved' && l.status !== 'Waived');
   if (openLiens.length > 0) blockers.push(openLiens.length + ' unresolved lien' + (openLiens.length>1?'s':''));
+  const staleLiens = openLiens.filter(l => daysSince(l.addedDate) > 30);
+  if (staleLiens.length > 0 && cl.dispositionType) blockers.push(staleLiens.length + ' lien' + (staleLiens.length>1?'s':'') + ' open over 30 days before funding');
   if (!cl.dispositionType) blockers.push('No disposition recorded');
   if (cl.releaseStatus !== 'Executed' && ['Settlement','Voluntary Dismissal','Arbitration Award'].includes(cl.dispositionType)) blockers.push('Release not executed');
   if (cl.dismissalStatus === 'Not Filed' && cl.dispositionType) blockers.push('Dismissal not filed');
@@ -1228,6 +1230,158 @@ function closingReadiness(c){
   if (!c.closing || !c.closing.dispositionType) return {label:'Not Started', color:'var(--muted)', blockers};
   if (blockers.length === 0) return {label:'Ready to Close', color:'var(--green)', blockers};
   return {label:blockers.length+' Blocker'+(blockers.length>1?'s':''), color:'var(--red)', blockers};
+}
+
+/* ── CLOSING CHECKLIST: dependencies, owners, ages, firm requests ── */
+const CLOSE_OWNERS = {disposition:'Defense counsel', authority:'Claims', liens:'Defense counsel', release:'Defense counsel', dismissal:'Defense counsel', w9:'Firm paralegal', invoice:'Firm billing', excess:'Claims'};
+function daysSince(iso){
+  if(!iso) return 0;
+  const t = new Date(String(iso).slice(0,10)+'T00:00:00');
+  return isNaN(t) ? 0 : Math.max(0, Math.floor((Date.now()-t.getTime())/86400000));
+}
+function closingChecklist(c){
+  const cl = c.closing || {};
+  const reqs = c.authorityRequests || [];
+  const openLiens = (c.liens||[]).filter(l => l.status!=='Resolved' && l.status!=='Waived');
+  const oldestLien = openLiens.reduce((m,l) => Math.max(m, daysSince(l.addedDate)), 0);
+  const settled = ['Settlement','Voluntary Dismissal','Arbitration Award'].includes(cl.dispositionType);
+  const since = cl.dispositionDate || c.openedDate || '';
+  const defs = [
+    {key:'disposition', label:'Disposition recorded', done:!!cl.dispositionType, deps:[]},
+    {key:'authority', label:'Settlement authority approved', done:!reqs.some(a=>a.status==='Pending') && (!settled || reqs.some(a=>a.status==='Approved')), deps:[]},
+    {key:'liens', label:'Liens resolved or waived', done:openLiens.length===0, deps:['disposition'], note: openLiens.length ? openLiens.length+' open, oldest '+oldestLien+' days' : ''},
+    {key:'release', label:'Release executed', done:cl.releaseStatus==='Executed' || !settled, deps:['disposition']},
+    {key:'dismissal', label:'Dismissal filed', done:cl.dismissalStatus==='Filed' || cl.dismissalStatus==='Entered by Court', deps:['release']},
+    {key:'w9', label:'W-9 on file for payee', done:!!(cl.payee && cl.payee.w9OnFile) || !settled, deps:['disposition']},
+    {key:'invoice', label:'Final invoice submitted', done:!!cl.finalInvoiceSubmitted, deps:['release','dismissal']}
+  ];
+  if (cl.excessCarrierApplicable === 'Yes') defs.push({key:'excess', label:'Excess carrier notified', done:cl.excessCarrierNotified==='Notified', deps:[]});
+  return defs.map(d => {
+    const waitingOn = d.deps.map(k => defs.find(x => x.key===k)).filter(x => x && !x.done).map(x => x.label);
+    const status = d.done ? 'done' : waitingOn.length ? 'locked' : 'open';
+    return {key:d.key, label:d.label, status, owner:CLOSE_OWNERS[d.key]||'', waitingOn, note:d.note||'', age: d.done ? 0 : daysSince(since)};
+  });
+}
+/* Closing checks: rule-based inconsistencies between the closing record and the matter */
+function closingFlags(c){
+  const cl = c.closing || {};
+  const flags = [];
+  const add = (sev, msg) => flags.push({sev, msg});
+  const settled = ['Settlement','Voluntary Dismissal','Arbitration Award'].includes(cl.dispositionType);
+  const paid = Number(cl.finalIndemnityPaid) || 0;
+  const settleAmt = Number((c.exposure || {}).settlementAmount) || 0;
+  const ar = authorityRemaining(c);
+  const openLiens = (c.liens || []).filter(l => l.status !== 'Resolved' && l.status !== 'Waived').length;
+  if (settled && !ar.hasGrant) add('high', 'Settlement recorded with no approved authority.');
+  if (paid && ar.hasGrant && paid > ar.granted) add('high', 'Final payment exceeds the approved authority by ' + fM(paid - ar.granted) + '.');
+  if (paid && settleAmt && Math.abs(paid - settleAmt) > 0.5) add('medium', 'Final payment (' + fM(paid) + ') differs from the settlement amount on the matter (' + fM(settleAmt) + ').');
+  if ((c.liens || []).some(l => l.status === 'Resolved' && !(Number(l.amountResolved) > 0))) add('medium', 'A lien is marked Resolved with no resolved amount recorded.');
+  if (cl.dispositionType && openLiens) add('high', openLiens + ' lien(s) still open after disposition.');
+  if (cl.finalInvoiceSubmitted && cl.releaseStatus !== 'Executed') add('high', 'Final invoice submitted before the release was executed.');
+  if (cl.dismissalStatus === 'Filed' && cl.releaseStatus !== 'Executed') add('high', 'Dismissal filed before the release was executed.');
+  if (settled && paid > 0 && !(cl.payee && cl.payee.w9OnFile)) add('medium', 'Payment recorded but no W-9 on file for the payee.');
+  if (cl.excessCarrierApplicable === 'Yes' && cl.dispositionType && cl.excessCarrierNotified !== 'Notified') add('high', 'Excess carrier applies but has not been notified.');
+  return flags;
+}
+/* Documents that belong in the closing package (titles and types only; files are not bundled yet) */
+function closingDocs(c){
+  const rx = /release|dismissal|authority|lien|settlement|invoice|w-?9|agreement|satisfaction/i;
+  return (c.documents || []).filter(d => rx.test(String(d.title || '')) || ['Agreement','Invoice','Lien'].includes(d.type))
+    .map(d => ({title: d.title || '', type: d.type || '', filed: d.filed || '', added: d.added || ''}));
+}
+function authorityRemaining(c){
+  const approved = (c.authorityRequests||[]).filter(a => a.status==='Approved');
+  const granted = approved.reduce((m,a) => Math.max(m, a.approvedAmount || a.amountRequested || 0), 0);
+  const settle = (c.closing && c.closing.finalIndemnityPaid) || (c.exposure && c.exposure.settlementAmount) || 0;
+  return {granted, settle, remaining: granted - settle, hasGrant: approved.length > 0};
+}
+function reqFromFirm(key){
+  const c = gc(); if (!c) return;
+  const item = closingChecklist(c).find(i => i.key === key); if (!item) return;
+  const due = new Date(Date.now() + 5*86400000).toISOString().slice(0,10);
+  c.tasks = c.tasks || [];
+  c.tasks.push({id:'t'+Date.now(), title:'Closing request: '+item.label, assignedTo:c.attorney||'', priority:'High', due, done:false, created:td(), requestType:'closing', linkedItem:key});
+  lg(c.id, c.attorney, 'Closing', 'Requested from firm: '+item.label);
+  sc(c); render();
+}
+function setCrqFilter(f){ window._crqF = f; render(); }
+function markCloseRequest(taskId){
+  const c = gc(); if (!c) return;
+  const t = (c.tasks || []).find(x => x.id === taskId); if (!t) return;
+  t.done = true;
+  lg(c.id, c.attorney, 'Closing', 'Firm responded: ' + t.title);
+  sc(c); render();
+}
+async function checkClosingDoc(){
+  const c = gc(); if (!c) return;
+  const text = String(window._cdText || '').trim();
+  if (!text) { alert('Paste the document text first.'); return; }
+  const cl = c.closing || {};
+  const settle = cl.finalIndemnityPaid || (c.exposure && c.exposure.settlementAmount) || 0;
+  st({closingDocLoad:true, closingDocCheck:null});
+  try {
+    const r = await apiFetch('/api/ai/closing-doc-check', {method:'POST', body: JSON.stringify({docType:(window._cdT||'Release').toLowerCase(), text, matter:{client:c.client, settlementAmount:settle}})});
+    st({closingDocLoad:false, closingDocCheck:r, closingDocCaseId:c.id});
+  } catch (e) {
+    st({closingDocLoad:false, closingDocCheck:{error: e.message || 'Could not check this document.'}, closingDocCaseId:c.id});
+  }
+}
+function closingPackage(c){
+  const cl = c.closing || {};
+  const ins = c.insurance || {};
+  const pay = cl.payee || {};
+  const ar = authorityRemaining(c);
+  const readiness = closingReadiness(c);
+  return {
+    matter: c.matterNo || c.id, claimNo: ins.claimNo || '', client: c.client, carrier: ins.carrier || '', adjuster: ins.adjuster || '', defenseCounsel: c.attorney || '',
+    readiness: readiness.label, blockers: readiness.blockers,
+    disposition: {type: cl.dispositionType || '', date: cl.dispositionDate || '', finalIndemnityPaid: cl.finalIndemnityPaid || 0},
+    release: {status: cl.releaseStatus || '', date: cl.releaseDate || ''},
+    dismissal: {status: cl.dismissalStatus || '', date: cl.dismissalDate || '', satisfactionFiled: !!cl.satisfactionFiled},
+    liens: (c.liens||[]).map(l => ({type:l.type, holder:l.holder, asserted:l.amountAsserted||0, resolvedFor:l.amountResolved||0, status:l.status, addedDate:l.addedDate||''})),
+    authority: {requests: (c.authorityRequests||[]).map(a => ({date:a.date, requested:a.amountRequested, justification:a.justification||'', conditions:a.conditions||'', status:a.status, approvedBy:a.approvedBy||'', approvedDate:a.approvedDate||'', approvedAmount:a.approvedAmount||0, locked:!!a.locked})), granted:ar.granted, remaining:ar.remaining},
+    payee: {name: pay.name || '', taxIdLast4: String(pay.taxId || '').slice(-4), address: pay.address || '', w9OnFile: !!pay.w9OnFile},
+    finalInvoice: {submitted: !!cl.finalInvoiceSubmitted, date: cl.finalInvoiceDate || ''},
+    excessCarrier: {applicable: cl.excessCarrierApplicable || '', status: cl.excessCarrierNotified || '', noticeDate: cl.excessCarrierNoticeDate || ''},
+    checklist: closingChecklist(c).map(i => ({item:i.label, status:i.status, owner:i.owner, waitingOn:i.waitingOn, age:i.age})),
+    checks: closingFlags(c).map(f => ({severity: f.sev, issue: f.msg})),
+    documents: closingDocs(c),
+    closingNotes: cl.closingNotes || '',
+    generated: td()
+  };
+}
+function downloadClosingPackage(){
+  const c = gc(); if (!c) return;
+  const blob = new Blob([JSON.stringify(closingPackage(c), null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (c.matterNo || c.id) + '-closing-package.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function printClosingPackage(){
+  const c = gc(); if (!c) return;
+  const p = closingPackage(c);
+  const w = window.open('', '_blank');
+  if (!w) { alert('Allow pop-ups to print the closing package'); return; }
+  const kv = (k, v) => '<tr><td style="padding:3px 14px 3px 0;color:#555;vertical-align:top;">'+esc(k)+'</td><td>'+esc(v)+'</td></tr>';
+  const table = (heads, rows) => '<table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:8px;"><thead><tr>'+heads.map(h => '<th style="text-align:left;border-bottom:1px solid #999;padding:4px;">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r => '<tr>'+r.map(x => '<td style="border-bottom:1px solid #ddd;padding:4px;vertical-align:top;">'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+  let html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Closing package '+esc(p.matter)+'</title></head><body style="font-family:Arial,sans-serif;color:#111;padding:28px;max-width:820px;margin:auto;">';
+  html += '<h1 style="font-size:20px;margin:0 0 4px;">Claims Closing Package</h1><div style="color:#555;font-size:12px;margin-bottom:14px;">Matter '+esc(p.matter)+' · Prepared '+esc(p.generated)+'</div>';
+  html += '<table style="font-size:12.5px;margin-bottom:14px;">'+kv('Client',p.client)+kv('Claim #',p.claimNo)+kv('Carrier',p.carrier)+kv('Adjuster',p.adjuster)+kv('Defense counsel',p.defenseCounsel)+kv('Readiness',p.readiness+(p.blockers.length?' — '+p.blockers.join('; '):''))+'</table>';
+  html += '<h2 style="font-size:14px;">Disposition, release and dismissal</h2><table style="font-size:12.5px;margin-bottom:12px;">'+kv('Disposition',p.disposition.type+(p.disposition.date?' on '+p.disposition.date:''))+kv('Final indemnity paid',fM(p.disposition.finalIndemnityPaid))+kv('Release',p.release.status+(p.release.date?' ('+p.release.date+')':''))+kv('Dismissal',p.dismissal.status+(p.dismissal.date?' ('+p.dismissal.date+')':''))+kv('Satisfaction of judgment',p.dismissal.satisfactionFiled?'Filed':'Not filed')+'</table>';
+  html += '<h2 style="font-size:14px;">Liens and subrogation</h2>' + (p.liens.length ? table(['Type','Lienholder','Asserted','Resolved for','Status'], p.liens.map(l => [l.type, l.holder, fM(l.asserted), fM(l.resolvedFor), l.status])) : '<p style="font-size:12px;">No liens on file.</p>');
+  html += '<h2 style="font-size:14px;">Settlement authority</h2>' + (p.authority.requests.length ? table(['Date','Requested','Conditions','Status','Approved by'], p.authority.requests.map(a => [a.date, fM(a.requested), a.conditions, a.status, a.approvedBy])) : '<p style="font-size:12px;">No requests on file.</p>') + '<p style="font-size:12px;">Granted '+fM(p.authority.granted)+' · Settlement '+fM(p.disposition.finalIndemnityPaid)+' · Remaining '+fM(p.authority.remaining)+'</p>';
+  html += '<h2 style="font-size:14px;">Closing checklist</h2>' + table(['Item','Status','Owner','Age (days)'], p.checklist.map(i => [i.item, i.status, i.owner, i.status==='done' ? '—' : String(i.age)]));
+  html += '<h2 style="font-size:14px;">Payee and final billing</h2><table style="font-size:12.5px;margin-bottom:12px;">'+kv('Payee',p.payee.name)+kv('Tax ID (last 4)',p.payee.taxIdLast4)+kv('Address',p.payee.address)+kv('W-9 on file',p.payee.w9OnFile?'Yes':'No')+kv('Final invoice',p.finalInvoice.submitted?'Submitted'+(p.finalInvoice.date?' '+p.finalInvoice.date:''):'Not submitted')+'</table>';
+  html += '<h2 style="font-size:14px;">Closing checks</h2>' + (p.checks.length ? '<ul style="font-size:12.5px;">' + p.checks.map(k => '<li><strong>' + esc(k.severity.toUpperCase()) + ':</strong> ' + esc(k.issue) + '</li>').join('') + '</ul>' : '<p style="font-size:12px;">No inconsistencies found.</p>');
+  html += '<h2 style="font-size:14px;">Documents for this package</h2>' + (p.documents.length ? table(['Document','Type','Filed','Added'], p.documents.map(d => [d.title, d.type, d.filed, d.added])) : '<p style="font-size:12px;">No closing documents are on file yet.</p>');
+  html += '<h2 style="font-size:14px;">Notes for claims</h2><p style="font-size:12.5px;white-space:pre-wrap;">'+esc(p.closingNotes || 'None.')+'</p>';
+  html += '</body></html>';
+  w.document.write(html);
+  w.document.close();
+  w.focus();
+  w.print();
 }
 
 /* form helpers */
@@ -3233,7 +3387,7 @@ function roleAllowed(r){ return userTier() !== 'member' || MEMBER_PAGES.indexOf(
 /* ── Calendar: every dated item across the caseload in one month view ── */
 const CAL_KINDS = {
   'Demand':['#B91C1C','Time-limit demand'], 'SOL':['#B91C1C','Statute of limitations'], 'Trial':['#7C3AED','Trial'], 'Mediation':['#0F766E','Mediation'],
-  'Answer':['#B45309','Answer due'], 'Discovery':['#475569','Discovery / expert / motion dates'], 'Hearing':['#7C3AED','Comp hearing'], 'Next step':['#0F766E','Next step'], 'Task':['#64748B','Task']
+  'Answer':['#B45309','Answer due'], 'Reporting':['#0E7490','Reporting deadline'], 'Discovery':['#475569','Discovery / expert / motion dates'], 'Hearing':['#7C3AED','Comp hearing'], 'Next step':['#0F766E','Next step'], 'Task':['#64748B','Task']
 };
 function calEvents(){
   const out = [], scope = acctScope().filter(c => c.status !== 'Closed' && c.status !== 'Settled');
@@ -3242,7 +3396,7 @@ function calEvents(){
     const k = c.keyDates || {}, lab = (c.client || '') , no = c.matterNo || c.id;
     const add = (kind, date, text, tab) => { if (ok(date)) out.push({kind, date:String(date).slice(0,10), text, client:lab, matterNo:no, caseId:c.id, tab:tab || 'dates'}); };
     add('SOL', k.sol, 'Statute of limitations'); add('Trial', k.trialDate, 'Trial'); add('Mediation', k.mediationDate, 'Mediation'); add('Answer', k.answerDue, 'Answer due');
-    add('Discovery', k.discoveryClose, 'Discovery closes'); add('Discovery', k.expertClose, 'Expert disclosure closes'); add('Discovery', k.msjDeadline, 'Dispositive motions due');
+    add('Reporting', k.reportingDue, 'Reporting deadline (carrier or regulator)'); add('Discovery', k.discoveryClose, 'Discovery closes'); add('Discovery', k.expertClose, 'Expert disclosure closes'); add('Discovery', k.msjDeadline, 'Dispositive motions due');
     if (c.nextStep) add('Next step', c.nextStepDue, c.nextStep, 'overview');
     (c.tasks || []).filter(t => !t.done).forEach(t => add('Task', t.due, t.title || 'Task', 'tasks'));
     demandsOf(c).filter(d => d.status === 'open').forEach(d => add('Demand', demandEff(d), 'Time-limit demand due ' + demandTimeLabel(d), 'demands'));
@@ -3641,7 +3795,7 @@ function crBuild(cases, opts) {
   const horizon = crAddDays(today, 60), upcoming = [];
   open.forEach(c => {
     const k = c.keyDates || {};
-    [['trialDate', 'Trial'], ['mediationDate', 'Mediation'], ['sol', 'Statute of limitations'], ['discoveryClose', 'Discovery closes'], ['msjDeadline', 'Summary-judgment deadline'], ['answerDue', 'Answer due']].forEach(([f, label]) => {
+    [['trialDate', 'Trial'], ['mediationDate', 'Mediation'], ['sol', 'Statute of limitations'], ['discoveryClose', 'Discovery closes'], ['msjDeadline', 'Summary-judgment deadline'], ['answerDue', 'Answer due'], ['reportingDue', 'Reporting deadline']].forEach(([f, label]) => {
       const d = crDate(k[f]); if (d && d >= today && d <= horizon) upcoming.push({ date: d, what: label, matter: c.matterNo || c.id, client: c.client, days: crDays(today, d) });
     });
     (Array.isArray(c.timeLimitDemands) ? c.timeLimitDemands : []).forEach(dm => {
@@ -15603,6 +15757,9 @@ function tabDates(c){
   h += '<div>'+inp('Pretrial Conf', c.keyDates.pretrialConf, 'un(\'keyDates\',\'pretrialConf\',this.value)','date')+'</div>';
   h += '<div>'+inp('Mediation Date', c.keyDates.mediationDate, 'un(\'keyDates\',\'mediationDate\',this.value)','date')+'</div>';
   h += '</div>';
+  h += '<div class="grid-3">';
+  h += '<div>'+inp('Reporting Deadline (carrier or regulator)', c.keyDates.reportingDue, 'un(\'keyDates\',\'reportingDue\',this.value)','date')+'</div>';
+  h += '</div>';
   h += '<div class="grid-2">';
   h += '<div>'+inp('Trial Date', c.keyDates.trialDate, 'un(\'keyDates\',\'trialDate\',this.value)','date')+'</div>';
   h += '<div>'+inp('Settlement Conference', c.keyDates.settlementConf, 'un(\'keyDates\',\'settlementConf\',this.value)','date')+'</div>';
@@ -15717,6 +15874,95 @@ function tabClosing(c){
     h += '<div class="alert-good" style="margin-bottom:14px;">All closing items complete — ready to hand off to claims.</div>';
   }
 
+  /* Closing checklist: dependencies, owners, ages */
+  const chk = closingChecklist(c);
+  h += '<div class="section-band">Closing Checklist</div>';
+  h += '<div style="font-size:11px;color:var(--muted);margin-bottom:9px;">Locked items wait on the items listed. Use Request from firm to create a tracked task instead of an email.</div>';
+  h += '<table><thead><tr><th>Item</th><th>Status</th><th>Owner</th><th>Age</th><th></th></tr></thead><tbody>';
+  chk.forEach(i => {
+    const col = i.status==='done' ? 'var(--green)' : i.status==='locked' ? 'var(--dim)' : 'var(--red)';
+    const lbl = i.status==='done' ? 'Done' : i.status==='locked' ? 'Locked' : 'Open';
+    h += '<tr><td style="font-weight:600;">'+esc(i.label)
+      + (i.note ? '<div style="font-size:10.5px;color:var(--muted);font-weight:400;">'+esc(i.note)+'</div>' : '')
+      + (i.status==='locked' ? '<div style="font-size:10.5px;color:var(--dim);font-weight:400;">Waiting on: '+esc(i.waitingOn.join(', '))+'</div>' : '')+'</td>';
+    h += '<td><span class="tag" style="background:'+col+'18;color:'+col+';font-weight:700;">'+lbl+'</span></td>';
+    h += '<td style="font-size:11px;">'+esc(i.owner)+'</td>';
+    h += '<td style="font-size:11px;">'+(i.status==='done' ? '—' : i.age+' days')+'</td>';
+    h += '<td>'+(i.status==='open' ? '<button class="btn btn-ghost" style="font-size:10px;padding:3px 7px;" onclick="reqFromFirm(\''+i.key+'\')">Request from firm</button>' : '')+'</td></tr>';
+  });
+  h += '</tbody></table>';
+
+  /* Closing checks: inconsistencies between the closing record and the matter */
+  const flagsNow = closingFlags(c);
+  h += '<div class="section-band">Closing Checks ('+flagsNow.length+')</div>';
+  if (flagsNow.length === 0) {
+    h += '<div class="alert-good" style="margin-bottom:10px;">No inconsistencies found in the closing record.</div>';
+  } else {
+    h += '<table><thead><tr><th>Severity</th><th>Issue</th></tr></thead><tbody>';
+    flagsNow.forEach(f => {
+      const col = f.sev === 'high' ? 'var(--red)' : 'var(--gold)';
+      h += '<tr><td><span class="tag" style="background:'+col+'18;color:'+col+';font-weight:700;">'+(f.sev==='high'?'High':'Medium')+'</span></td><td style="font-size:11.5px;">'+esc(f.msg)+'</td></tr>';
+    });
+    h += '</tbody></table>';
+  }
+
+  /* Firm requests: queue with filters and a short activity feed */
+  const today = td();
+  const crq = (c.tasks || []).filter(t => t.requestType === 'closing');
+  const blockingKeys = new Set(chk.filter(i => i.status !== 'done').map(i => i.key));
+  const crqF = window._crqF || 'all';
+  const isOverdue = t => !t.done && t.due && t.due < today;
+  const shownReq = crq.filter(t => crqF === 'all' || (crqF === 'blocking' && !t.done && blockingKeys.has(t.linkedItem)) || (crqF === 'overdue' && isOverdue(t)));
+  h += '<div class="section-band">Requests from Firm ('+crq.filter(t => !t.done).length+' open)</div>';
+  h += '<div style="display:flex;gap:6px;margin-bottom:9px;">';
+  [['all','All'],['blocking','Blocking close'],['overdue','Overdue']].forEach(([k, lbl]) => {
+    h += '<button class="btn '+(crqF===k?'btn-pri':'btn-ghost')+'" style="font-size:10.5px;padding:4px 9px;" onclick="setCrqFilter(\''+k+'\')">'+lbl+'</button>';
+  });
+  h += '</div>';
+  if (shownReq.length === 0) {
+    h += '<div style="padding:12px;text-align:center;color:var(--muted);font-size:11px;">No requests match this filter.</div>';
+  } else {
+    h += '<table><thead><tr><th>Request</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>';
+    shownReq.forEach(t => {
+      const st = t.done ? 'Received' : isOverdue(t) ? 'Overdue' : 'Open';
+      const col = t.done ? 'var(--green)' : isOverdue(t) ? 'var(--red)' : 'var(--gold)';
+      h += '<tr><td style="font-weight:600;">'+esc(t.title)+'</td><td style="font-size:11px;">'+esc(t.due||'—')+'</td>';
+      h += '<td><span class="tag" style="background:'+col+'18;color:'+col+';font-weight:700;">'+st+'</span></td>';
+      h += '<td>'+(t.done ? '' : '<button class="btn btn-ghost" style="font-size:10px;padding:3px 7px;color:var(--green);" onclick="markCloseRequest(\''+esc(t.id)+'\')">Mark received</button>')+'</td></tr>';
+    });
+    h += '</tbody></table>';
+  }
+  const feed = (c.updates || []).filter(u => u.type === 'Closing').slice(0, 8);
+  if (feed.length) {
+    h += '<div style="margin-top:10px;font-size:11px;color:var(--muted);">Activity</div>';
+    feed.forEach(u => { h += '<div style="font-size:11px;padding:3px 0;border-bottom:1px solid var(--line);">'+esc(u.date)+' · '+esc(u.author||'')+' · '+esc(u.text)+'</div>'; });
+  }
+
+  /* Closing document check (AI read, confirmed by a person) */
+  h += '<div class="section-band">Check Closing Document</div>';
+  h += '<div style="font-size:11px;color:var(--muted);margin-bottom:9px;">Paste the text of a release, dismissal, or settlement agreement. The check reads the key fields and flags differences from this matter. A person confirms every flag.</div>';
+  h += '<div style="display:grid;grid-template-columns:1fr 3fr;gap:7px;align-items:start;margin-bottom:8px;">';
+  h += '<div>'+sel('Document','window._cdT=this.value', ['Release','Dismissal','Settlement'], window._cdT||'Release')+'</div>';
+  h += '<div>'+ta('Document text', window._cdText||'', 'window._cdText=this.value', 'Paste the document text here')+'</div></div>';
+  h += '<button class="btn btn-pri" style="margin-bottom:10px;" onclick="checkClosingDoc()"'+(S.closingDocLoad?' disabled':'')+'>'+(S.closingDocLoad?'Reading…':'Check Document')+'</button>';
+  const cdc = S.closingDocCaseId === c.id ? S.closingDocCheck : null;
+  if (cdc && cdc.error) h += '<div class="alert-warn" style="margin-bottom:10px;">'+esc(cdc.error)+'</div>';
+  if (cdc && cdc.fields) {
+    const f = cdc.fields;
+    h += '<div class="card" style="background:var(--surf2);margin-bottom:10px;font-size:11.5px;line-height:1.6;">';
+    h += '<div><strong>Parties:</strong> '+esc(f.parties.join('; ') || 'none found')+'</div>';
+    h += '<div><strong>Amount:</strong> '+(f.amount!==null?fM(f.amount):'none found')+' · <strong>Date:</strong> '+esc(f.date||'none found')+' · <strong>Signed:</strong> '+(f.signed===true?'Yes':f.signed===false?'No':'Unclear')+'</div>';
+    if (f.conditions.length) h += '<div><strong>Conditions:</strong> '+f.conditions.map(esc).join(' · ')+'</div>';
+    h += '</div>';
+    if (cdc.mismatches.length === 0) {
+      h += '<div class="alert-good" style="margin-bottom:10px;">No differences from the matter record were found.</div>';
+    } else {
+      h += '<table><thead><tr><th>Field</th><th>Document</th><th>Matter</th><th>Note</th></tr></thead><tbody>';
+      cdc.mismatches.forEach(mm => { h += '<tr><td style="font-weight:600;">'+esc(mm.field)+'</td><td>'+esc(String(mm.document))+'</td><td>'+esc(String(mm.matter))+'</td><td style="font-size:11px;">'+esc(mm.note)+'</td></tr>'; });
+      h += '</tbody></table>';
+    }
+  }
+
   /* Disposition */
   h += '<div class="section-band">Disposition</div>';
   h += '<div class="grid-3">';
@@ -15771,10 +16017,13 @@ function tabClosing(c){
   /* Settlement authority requests */
   h += '<div class="section-band">Settlement Authority Requests ('+(c.authorityRequests||[]).length+')</div>';
   h += '<div style="font-size:11px;color:var(--muted);margin-bottom:9px;">A formal ask to claims for authority to settle — separate from the informal offer/demand log on the Settlement tab.</div>';
-  h += '<div style="display:grid;grid-template-columns:1fr 1fr 2fr auto;gap:7px;align-items:end;margin-bottom:14px;">';
+  const arSum = authorityRemaining(c);
+  if (arSum.hasGrant) h += '<div style="font-size:11.5px;color:var(--ink);margin-bottom:9px;">Granted '+fM(arSum.granted)+' · Settlement '+fM(arSum.settle)+' · <strong style="color:'+(arSum.remaining<0?'var(--red)':'var(--green)')+';">Remaining '+fM(arSum.remaining)+'</strong></div>';
+  h += '<div style="display:grid;grid-template-columns:1fr 1fr 2fr 1.5fr auto;gap:7px;align-items:end;margin-bottom:14px;">';
   h += '<div>'+inp('Date','','window._arD=this.value','date')+'</div>';
   h += '<div>'+inp('Amount Requested','','window._arA=this.value','number')+'</div>';
   h += '<div>'+inp('Justification','','window._arJ=this.value','text','Why this number, litigation risk, etc.')+'</div>';
+  h += '<div>'+inp('Conditions','','window._arC=this.value','text','e.g. release terms, lien payoff')+'</div>';
   h += '<button class="btn btn-pri" onclick="addAuthReq()">+ Request</button></div>';
   if ((c.authorityRequests||[]).length === 0) {
     h += '<div style="padding:14px;text-align:center;color:var(--muted);font-size:11px;">No authority requests logged.</div>';
@@ -15782,7 +16031,7 @@ function tabClosing(c){
     h += '<table><thead><tr><th>Date</th><th>Requested</th><th>Justification</th><th>Status</th><th>Action</th></tr></thead><tbody>';
     c.authorityRequests.forEach((a,i) => {
       const stCol = a.status==='Approved' ? 'var(--green)' : a.status==='Denied' ? 'var(--red)' : 'var(--gold)';
-      h += '<tr><td>'+esc(a.date)+'</td><td style="font-weight:700;color:var(--gold);">'+fM(a.amountRequested)+'</td><td style="font-size:11px;color:var(--muted);">'+esc(a.justification||'')+'</td>';
+      h += '<tr><td>'+esc(a.date)+'</td><td style="font-weight:700;color:var(--gold);">'+fM(a.amountRequested)+'</td><td style="font-size:11px;color:var(--muted);">'+esc(a.justification||'')+(a.conditions ? '<div style="color:var(--ink);margin-top:2px;">Conditions: '+esc(a.conditions)+'</div>' : '')+(a.locked ? '<div style="color:var(--dim);margin-top:2px;">Locked after approval</div>' : '')+'</td>';
       h += '<td><span class="tag" style="background:'+stCol+'18;color:'+stCol+';font-weight:700;">'+esc(a.status)+'</span></td>';
       h += '<td>';
       if (a.status === 'Pending') {
@@ -15818,6 +16067,8 @@ function tabClosing(c){
   h += '<div style="font-size:11px;color:var(--muted);margin-bottom:9px;">Compiles everything above into one summary you can copy or download and send to the claims examiner.</div>';
   h += '<div style="display:flex;gap:8px;margin-bottom:11px;">';
   h += '<button class="btn btn-pri" onclick="genClosingSummary()">Generate Summary</button>';
+  h += '<button class="btn btn-out" onclick="downloadClosingPackage()">Download Package (JSON)</button>';
+  h += '<button class="btn btn-out" onclick="printClosingPackage()">Print / Save as PDF</button>';
   if (S.closingSummary) {
     h += '<button class="btn btn-out" onclick="copyClosingSummary()">Copy to Clipboard</button>';
     h += '<button class="btn btn-out" onclick="downloadClosingSummary()">Download .txt</button>';
@@ -16801,18 +17052,33 @@ function addAuthReq(){
     date: window._arD || td(),
     amountRequested: amt,
     justification: window._arJ || '',
+    conditions: window._arC || '',
     status: 'Pending'
   });
-  window._arA = ''; window._arJ = '';
+  window._arA = ''; window._arJ = ''; window._arC = '';
   lg(c.id, c.attorney, 'Settlement', 'Settlement authority requested: ' + fM(amt));
   sc(c); render();
 }
 function setAuthReqStatus(idx, status){
   const c = gc(); if (!c) return;
   const req = c.authorityRequests[idx];
+  if (!req || req.locked || req.status !== 'Pending') return;
+  let amt = null;
+  if (status === 'Denied') {
+    const why = window.prompt('Reason for denying this request?', '');
+    if (why === null) return;
+    req.denialReason = why;
+  }
+  if (status === 'Approved') {
+    const raw = window.prompt('Amount approved (up to ' + fM(req.amountRequested) + '):', String(req.amountRequested));
+    if (raw === null) return;
+    amt = parseFloat(raw);
+    if (!amt || amt <= 0 || amt > req.amountRequested) { alert('Enter an amount above zero and no more than the requested amount.'); return; }
+  }
   req.status = status;
   req.approvedDate = td();
-  if (status === 'Approved') req.approvedAmount = req.amountRequested;
+  req.approvedBy = (S.currentUser && S.currentUser.name) || 'You';
+  if (status === 'Approved') { req.approvedAmount = amt; req.locked = true; }
   lg(c.id, c.attorney, 'Settlement', 'Authority request ' + status.toLowerCase() + ': ' + fM(req.amountRequested));
   sc(c); render();
 }
