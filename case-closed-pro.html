@@ -261,6 +261,10 @@ textarea.inp{min-height:72px;resize:vertical;font-family:inherit;}
   box-shadow:0 6px 16px rgba(13,148,136,.28);
   transform:translateY(-1px);
 }
+.auth-screen .btn-pri{background:#C9A227;color:#071018;box-shadow:none;}
+.auth-screen .btn-pri:hover{background:#D4AF37;color:#071018;}
+.auth-screen a{color:#C9A227;}
+
 .btn-out{
   background:var(--surf);
   border-color:var(--line2);
@@ -2519,7 +2523,7 @@ async function demoGateSend(){
 function demoGateV(){
   const inp2 = 'width:100%;padding:10px 12px;border:1.5px solid var(--line2);border-radius:8px;font-size:13px;font-family:inherit;box-sizing:border-box;';
   const lbl = 'display:block;font-size:11px;font-weight:700;color:var(--muted);margin:10px 0 4px;';
-  let h = '<div style="min-height:100vh;background:linear-gradient(160deg,#0b2b52 0%, var(--pri) 45%, var(--pri2) 130%);padding:36px 16px;display:flex;align-items:center;justify-content:center;">';
+  let h = '<div style="min-height:100vh;background:#071018;padding:36px 16px;display:flex;align-items:center;justify-content:center;">';
   h += '<div style="max-width:880px;width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;">';
   h += '<div style="color:#fff;padding:8px 6px;"><div style="font-family:var(--serif);font-size:30px;font-weight:700;line-height:1.2;margin-bottom:12px;">See Case Closed live</div>'+
     '<div style="font-size:14.5px;color:#C9D8EC;line-height:1.7;margin-bottom:20px;">The best way to see it is with one of us. We walk through your own litigated-claim workflow, including how Verdict Shield keeps time-limit demands from going unanswered.</div>'+
@@ -2538,7 +2542,7 @@ function demoGateV(){
     h += '<label style="'+lbl+'">What would you like to see?</label><textarea id="dgMsg" rows="3" style="'+inp2+'resize:vertical;" placeholder="Litigated claim volume, time-limit demands, adjuster workflow…"></textarea>';
     if (S.dgErr) h += '<div style="background:#FEF2F2;color:#B91C1C;border-radius:8px;padding:9px 11px;font-size:12px;margin-top:10px;">'+esc(S.dgErr)+'</div>';
     h += '<button '+(S.dgBusy?'disabled ':'')+'onclick="demoGateSend()" style="width:100%;background:var(--pri);color:#fff;border:none;border-radius:9px;padding:12px;font-weight:800;font-size:13.5px;cursor:pointer;margin-top:14px;">'+(S.dgBusy?'Sending…':'Request a demo')+'</button>';
-    h += '<div style="font-size:11px;color:var(--dim);text-align:center;margin-top:10px;">Or email <a href="mailto:sales@cclosed.com" style="color:var(--pri2);">sales@cclosed.com</a></div>';
+    h += '<div style="font-size:11px;color:var(--dim);text-align:center;margin-top:10px;">Or email <a href="mailto:sales@cclosed.com" style="color:#C9A227;">sales@cclosed.com</a></div>';
   }
   return h + '</div></div></div>';
 }
@@ -3243,7 +3247,7 @@ function carrierPortalV() {
   
   carrierCases.forEach(c => {
     h += '<tr style="border-bottom:1px solid var(--line2);">';
-    h += '<td style="padding:10px;"><strong style="color:var(--pri2);">'+c.matterNo+'</strong></td>';
+    h += '<td style="padding:10px;"><strong style="color:#C9A227;">'+c.matterNo+'</strong></td>';
     h += '<td style="padding:10px;">'+esc(c.client.substring(0,25))+'</td>';
     h += '<td style="text-align:center;padding:10px;">$'+f(c.value)+'</td>';
     h += '<td style="text-align:center;padding:10px;font-weight:600;">$'+f(c.insurance?.reserveAmount || 0)+'</td>';
@@ -4896,7 +4900,7 @@ function loginScreenV(){
   // created by a platform admin (see the Admin Panel), never by
   // someone signing themselves up. Force signin mode in that case.
   const mode = supabaseClient ? 'signin' : (S._authMode || 'signin');
-  let h = '<div style="min-height:100vh;background:linear-gradient(160deg,#0F172A 0%,#1E293B 45%,#0F766E 130%);display:flex;align-items:center;justify-content:center;padding:24px;">';
+  let h = '<div class="auth-screen" style="min-height:100vh;background:#071018;display:flex;align-items:center;justify-content:center;padding:24px;">';
   h += '<div style="width:100%;max-width:420px;">';
 
   h += '<div style="display:flex;align-items:center;gap:11px;justify-content:center;margin-bottom:28px;">';
@@ -4932,11 +4936,11 @@ function loginScreenV(){
   } else {
     h += '<button onclick="attemptLogin()" class="btn btn-pri" style="width:100%;justify-content:center;padding:11px;margin-bottom:10px;" '+(S.loginLoading?'disabled':'')+'>'+(S.loginLoading?'Signing in…':'Sign In')+'</button>';
     h += '<button onclick="startSso()" class="btn btn-out" style="width:100%;justify-content:center;padding:11px;">Sign In with Company SSO</button><div style="font-size:11px;color:var(--dim);text-align:center;margin-top:5px;">Enter your work email above, then click.</div>';
-    h += '<div style="text-align:center;margin-top:12px;"><span onclick="st({showForgotPassword:true,loginError:\'\'})" style="font-size:11.5px;color:var(--pri2);cursor:pointer;text-decoration:underline;">Forgot password?</span></div>';
+    h += '<div style="text-align:center;margin-top:12px;"><span onclick="st({showForgotPassword:true,loginError:\'\'})" style="font-size:11.5px;color:#C9A227;cursor:pointer;text-decoration:underline;">Forgot password?</span></div>';
   }
 
   h += '<div style="text-align:center;margin-top:18px;font-size:11.5px;color:var(--dim);">'+(supabaseClient
-    ? 'New organizations are set up by our team — <a href="mailto:sales@cclosed.com" style="color:var(--pri2);">contact us to get started</a>.'
+    ? 'New organizations are set up by our team — <a href="mailto:sales@cclosed.com" style="color:#C9A227;">contact us to get started</a>.'
     : (API_BASE
       ? (mode==='register' ? '<span onclick="st({_authMode:\'signin\',loginError:\'\'})" style="cursor:pointer;text-decoration:underline;">Already have an account? Sign in</span>' : '<span onclick="st({_authMode:\'register\',loginError:\'\'})" style="cursor:pointer;text-decoration:underline;">New organization? Create one</span>')
       : 'Demo mode — any email + password signs you in.'))+'</div>';
@@ -5074,7 +5078,7 @@ function logout(){
    code — the backend tries TOTP first, then falls back to backup
    codes automatically, so this one field covers both. */
 function twoFactorPromptV(){
-  let h = '<div style="min-height:100vh;background:linear-gradient(160deg,#0F172A 0%,#1E293B 45%,#0F766E 130%);display:flex;align-items:center;justify-content:center;padding:24px;">';
+  let h = '<div class="auth-screen" style="min-height:100vh;background:#071018;display:flex;align-items:center;justify-content:center;padding:24px;">';
   h += '<div style="width:100%;max-width:400px;">';
   h += '<div class="card" style="padding:30px 28px;text-align:center;">';
   h += '<div style="font-size:30px;margin-bottom:10px;">🔐</div>';
@@ -5084,14 +5088,14 @@ function twoFactorPromptV(){
   if (S.loginError) h += '<div class="alert-bad" style="margin-bottom:14px;text-align:left;">'+esc(S.loginError)+'</div>';
   h += '<button onclick="attempt2FALogin()" class="btn btn-pri" style="width:100%;justify-content:center;padding:11px;margin-bottom:10px;" '+(S.loginLoading?'disabled':'')+'>'+(S.loginLoading?'Verifying…':'Verify')+'</button>';
   h += '<div style="font-size:11px;color:var(--dim);margin-bottom:14px;">Lost your device? Use one of your saved backup codes instead — same box works for either.</div>';
-  h += '<span onclick="st({show2FAPrompt:false,_pending2FAToken:\'\',loginError:\'\'})" style="font-size:11.5px;color:var(--pri2);cursor:pointer;text-decoration:underline;">← Back to sign in</span>';
+  h += '<span onclick="st({show2FAPrompt:false,_pending2FAToken:\'\',loginError:\'\'})" style="font-size:11.5px;color:#C9A227;cursor:pointer;text-decoration:underline;">← Back to sign in</span>';
   h += '</div></div></div>';
   return h;
 }
 
 /* ── FORGOT / RESET PASSWORD ──────────────────────────────── */
 function forgotPasswordScreenV(){
-  let h = '<div style="min-height:100vh;background:linear-gradient(160deg,#0F172A 0%,#1E293B 45%,#0F766E 130%);display:flex;align-items:center;justify-content:center;padding:24px;">';
+  let h = '<div class="auth-screen" style="min-height:100vh;background:#071018;display:flex;align-items:center;justify-content:center;padding:24px;">';
   h += '<div style="width:100%;max-width:400px;">';
   h += '<div class="card" style="padding:30px 28px;">';
   h += '<div class="serif" style="font-size:20px;font-weight:700;color:var(--ink);margin-bottom:6px;">Reset your password</div>';
@@ -5103,7 +5107,7 @@ function forgotPasswordScreenV(){
   }
   h += inp('Email', S._forgotEmail||'', 'window._forgotEmail=this.value', 'email');
   h += '<button onclick="submitForgotPassword()" class="btn btn-pri" style="width:100%;justify-content:center;padding:11px;margin-bottom:10px;margin-top:6px;" '+(S.loginLoading?'disabled':'')+'>'+(S.loginLoading?'Sending…':'Send Reset Link')+'</button>';
-  h += '<div style="text-align:center;"><span onclick="st({showForgotPassword:false,forgotStatus:\'\',loginError:\'\'})" style="font-size:11.5px;color:var(--pri2);cursor:pointer;text-decoration:underline;">← Back to sign in</span></div>';
+  h += '<div style="text-align:center;"><span onclick="st({showForgotPassword:false,forgotStatus:\'\',loginError:\'\'})" style="font-size:11.5px;color:#C9A227;cursor:pointer;text-decoration:underline;">← Back to sign in</span></div>';
   h += '</div></div></div>';
   return h;
 }
@@ -5132,7 +5136,7 @@ async function submitForgotPassword(){
 }
 
 function resetPasswordScreenV(){
-  let h = '<div style="min-height:100vh;background:linear-gradient(160deg,#0F172A 0%,#1E293B 45%,#0F766E 130%);display:flex;align-items:center;justify-content:center;padding:24px;">';
+  let h = '<div class="auth-screen" style="min-height:100vh;background:#071018;display:flex;align-items:center;justify-content:center;padding:24px;">';
   h += '<div style="width:100%;max-width:400px;">';
   h += '<div class="card" style="padding:30px 28px;">';
   h += '<div class="serif" style="font-size:20px;font-weight:700;color:var(--ink);margin-bottom:6px;">Set a new password</div>';
@@ -5180,7 +5184,7 @@ async function submitResetPassword(){
    Shown once right after first sign-in. For the carrier persona,
    the primary path funnels straight to the case-import flow,
    since a new account with zero matters isn't very useful yet. */
-const SENTINEL_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 300" width="72" height="98">    <path d="M110 14 C158 14 186 46 186 100 L186 150 C186 176 170 194 150 200 L140 226 L80 226 L70 200 C50 194 34 176 34 150 L34 100 C34 46 62 14 110 14 Z" fill="#0B1E3A"/>    <path d="M26 108 L58 80 L100 96 L110 100 L120 96 L162 80 L194 108 L168 112 Q140 100 116 112 L110 116 L104 112 Q80 100 52 112 Z" fill="#0D9488"/>  <path d="M26 108 L58 80 L100 96 L110 100 L120 96 L162 80 L194 108 L168 112 Q140 100 116 112 L110 116 L104 112 Q80 100 52 112 Z" fill="none" stroke="#7FA6F5" stroke-width="2" stroke-linejoin="round"/>    <path d="M58 132 Q82 120 102 130 Q82 146 58 132 Z" fill="#FFFFFF"/>  <path d="M162 132 Q138 120 118 130 Q138 146 162 132 Z" fill="#FFFFFF"/>    <path d="M96 196 L124 196" stroke="#0D9488" stroke-width="3" stroke-linecap="round"/>    <path d="M84 226 L136 226 L146 240 L74 240 Z" fill="#14305C"/>  <path d="M60 240 Q110 256 160 240 L168 296 L52 296 Z" fill="#0B1E3A" stroke="#14305C" stroke-width="3"/>    <g transform="translate(110 264)">    <path d="M0 -26 L22 -17 L22 2 Q22 20 0 30 Q-22 20 -22 2 L-22 -17 Z" fill="#0D9488" stroke="#FFFFFF" stroke-width="2.5"/>    <path d="M7.5 -7.5 A11 11 0 1 0 7.5 7.5" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>    <path d="M5 1 L9.5 6 L17 -5" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>  </g></svg>';
+const SENTINEL_SVG = "<img src=\"data:image/jpeg;base64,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\" alt=\"Sentinel\" width=\"64\" height=\"64\" style=\"width:64px;height:64px;border-radius:50%;object-fit:cover;flex:none;border:2px solid #E8D48B;\">";
 
 function welcomeSentinelV(){
   const msgs = S.sentMsgs || [];
@@ -5191,7 +5195,7 @@ function welcomeSentinelV(){
   h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">'+chips.map(c => '<button class="btn btn-out" onclick="st({showWelcome:false,role:\''+c[1]+'\'})">'+c[0]+'</button>').join('')+'</div>';
   msgs.forEach(m => {
     const mine = m.role === 'user';
-    h += '<div style="margin-top:10px;padding:9px 12px;border-radius:10px;font-size:13px;line-height:1.5;'+(mine?'background:#fff;border:1px solid var(--line);margin-left:40px;':'background:#EEF4FF;margin-right:40px;')+'">'+esc(m.content)+'</div>';
+    h += '<div style="margin-top:10px;padding:9px 12px;border-radius:10px;font-size:13px;line-height:1.5;'+(mine?'background:#fff;border:1px solid var(--line);margin-left:40px;':'background:#FBF6E8;margin-right:40px;')+'">'+esc(m.content)+'</div>';
     if (!mine) {
       const hits = (CASES || []).filter(c => c.matterNo && m.content.indexOf(c.matterNo) >= 0).slice(0, 5);
       if (hits.length) h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 0 0;">'+hits.map(c => '<button class="btn btn-out" style="font-size:12px;padding:5px 10px;" onclick="stCase(\''+esc(c.id)+'\')">Open '+esc(c.matterNo)+'</button>').join('')+'</div>';
@@ -5199,7 +5203,7 @@ function welcomeSentinelV(){
   });
   if (S.sentBusy) h += '<div style="font-size:12px;color:var(--muted);margin-top:8px;">Sentinel is thinking…</div>';
   h += '<div style="font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.5;">Sentinel can make mistakes. Confirm every deadline on the matter itself before you act.</div>';
-  h += '<div style="display:flex;gap:8px;margin-top:12px;"><input id="sentInput" class="inp" placeholder="Ask about your matters or where to find something" style="flex:1;" onkeydown="if(event.key===\'Enter\')welcomeSentinelSend()"><button class="btn btn-pri" onclick="welcomeSentinelSend()">Ask</button></div>';
+  h += '<div style="display:flex;gap:8px;margin-top:12px;"><input id="sentInput" class="inp" placeholder="Ask about your matters or where to find something" style="flex:1;" onkeydown="if(event.key===\'Enter\')welcomeSentinelSend()"><button class="btn btn-pri" style="background:#C9A227;color:#071018;" onclick="welcomeSentinelSend()">Ask</button></div>';
   h += '</div>';
   return h;
 }
@@ -5235,7 +5239,7 @@ function welcomeV(){
   h += '<div class="serif" style="font-size:24px;font-weight:700;color:var(--ink);margin-bottom:10px;">Welcome, '+esc(u.name)+'</div>';
   if (isCarrier) {
     h += '<p style="font-size:13.5px;color:var(--muted);line-height:1.7;max-width:460px;margin:0 auto 26px;">Let\'s get your litigated portfolio into view. Import your currently open matters to unlock the litigation dashboard, closing readiness tracking, and reporting.</p>';
-    h += '<div style="background:#F8FAFC;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:0 auto 22px;max-width:520px;text-align:left;"><div style="font-weight:700;font-size:14px;color:var(--ink);">Not sure where to start? Request a free health check.</div><div style="font-size:13px;color:var(--muted);margin-top:4px;line-height:1.5;">Send us an export of your open cases. We return a report on upcoming deadlines, quiet files, unassigned matters, and reserves, and our team walks you through the results.</div><a href="mailto:sales@cclosed.com?subject=Health%20Check%20request" style="display:inline-block;margin-top:10px;font-size:13px;font-weight:700;color:var(--pri2);">Request your health check &rarr;</a></div>';
+    h += '<div style="background:#F8FAFC;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:0 auto 22px;max-width:520px;text-align:left;"><div style="font-weight:700;font-size:14px;color:var(--ink);">Not sure where to start? Request a free health check.</div><div style="font-size:13px;color:var(--muted);margin-top:4px;line-height:1.5;">Send us an export of your open cases. We return a report on upcoming deadlines, quiet files, unassigned matters, and reserves, and our team walks you through the results.</div><a href="mailto:sales@cclosed.com?subject=Health%20Check%20request" style="display:inline-block;margin-top:10px;font-size:13px;font-weight:700;color:#A68520;">Request your health check &rarr;</a></div>';
     h += '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">';
     h += '<button class="btn btn-pri" style="padding:12px 22px;" onclick="st({showWelcome:false,role:\'api\'})">Import Your Current Cases</button>';
     h += '<button class="btn btn-out" style="padding:12px 22px;" onclick="st({showWelcome:false,role:\'litigation\'})">Skip — Show Me the Dashboard</button>';
@@ -5794,7 +5798,7 @@ function stateProfileCardV(state, compact){
   }
   h += '</div>';
   if ((p.verify||[]).length) h += '<div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:9px 12px;font-size:12px;color:#92400E;"><strong>Confirm before relying on this:</strong> '+p.verify.map(esc).join('; ')+'.</div>';
-  if (!compact && (p.sources||[]).length) h += '<div style="font-size:11px;color:var(--dim);margin-top:8px;">Sources: '+p.sources.map(x => '<a href="'+esc(x[1])+'" target="_blank" rel="noopener" style="color:var(--pri2);">'+esc(x[0])+'</a>').join(' · ')+'</div>';
+  if (!compact && (p.sources||[]).length) h += '<div style="font-size:11px;color:var(--dim);margin-top:8px;">Sources: '+p.sources.map(x => '<a href="'+esc(x[1])+'" target="_blank" rel="noopener" style="color:#C9A227;">'+esc(x[0])+'</a>').join(' · ')+'</div>';
   return h + '</div>';
 }
 
@@ -6237,7 +6241,7 @@ function stateRuleCardV(state, compact){
   h += '<ul style="margin:6px 0 8px 18px;padding:0;font-size:12.5px;line-height:1.6;">'+r.points.map(x=>'<li style="margin-bottom:3px;">'+esc(x)+'</li>').join('')+'</ul>';
   if (!compact && r.nuclear && r.nuclear.length) h += '<div style="font-weight:700;font-size:12.5px;margin:10px 0 4px;">Other rules that drive verdict size</div><ul style="margin:0 0 8px 18px;padding:0;font-size:12.5px;line-height:1.6;">'+r.nuclear.map(x=>'<li style="margin-bottom:3px;">'+esc(x)+'</li>').join('')+'</ul>';
   if (r.verify && r.verify.length) h += '<div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:9px 12px;font-size:12px;color:#92400E;"><strong>Confirm before relying on this:</strong> '+r.verify.map(esc).join('; ')+'.</div>';
-  if (r.src && r.src.length) h += '<div style="font-size:11px;color:var(--dim);margin-top:8px;">Sources: '+r.src.map(k=>'<a href="'+DEMAND_SRC[k][1]+'" target="_blank" rel="noopener" style="color:var(--pri2);">'+esc(DEMAND_SRC[k][0])+'</a>').join(' · ')+'</div>';
+  if (r.src && r.src.length) h += '<div style="font-size:11px;color:var(--dim);margin-top:8px;">Sources: '+r.src.map(k=>'<a href="'+DEMAND_SRC[k][1]+'" target="_blank" rel="noopener" style="color:#C9A227;">'+esc(DEMAND_SRC[k][0])+'</a>').join(' · ')+'</div>';
   h += '</div>';
   if (!compact) h += stateProfileCardV(state, false);
   return h;
@@ -9174,7 +9178,7 @@ function partV(){
   const winRate0 = closedForOutcomes0.length ? Math.round((wins0.length/closedForOutcomes0.length)*100) : 0;
   const avgCycle0 = closedForOutcomes0.length ? Math.round(closedForOutcomes0.reduce((s,c)=>s+daysOpen(c),0)/closedForOutcomes0.length) : 0;
   const cycleVsPromise = avgCycle0 && avgCycle0 < 300 ? Math.round((1 - avgCycle0/300)*100) : 0;
-  h += '<div style="background:linear-gradient(160deg,#0F172A 0%,#1E293B 45%,#0F766E 130%);border-radius:18px;padding:38px 40px;margin-bottom:22px;color:#fff;position:relative;overflow:hidden;">';
+  h += '<div style="background:#071018;border-radius:18px;padding:38px 40px;margin-bottom:22px;color:#fff;position:relative;overflow:hidden;">';
   h += '<div style="position:absolute;top:-100px;right:-100px;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,rgba(0,201,219,.16) 0%,transparent 70%);"></div>';
   h += '<div style="font-size:10.5px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:#7FD4E8;margin-bottom:18px;position:relative;">The Book, At a Glance</div>';
   h += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:28px;position:relative;">';
@@ -10115,7 +10119,7 @@ function execTotalLitigationSummaryV(){
      product feels like one coherent brand across both dashboards
      leadership will actually be shown in a sales conversation. ── */
   const cciTrend = avgIdx >= 60;
-  h += '<div style="background:linear-gradient(160deg,#0F172A 0%,#1E293B 45%,#0F766E 130%);border-radius:18px;padding:38px 40px;margin-bottom:18px;color:#fff;position:relative;overflow:hidden;">';
+  h += '<div style="background:#071018;border-radius:18px;padding:38px 40px;margin-bottom:18px;color:#fff;position:relative;overflow:hidden;">';
   h += '<div style="position:absolute;top:-100px;right:-100px;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,rgba(0,201,219,.16) 0%,transparent 70%);"></div>';
   h += '<div style="font-size:10.5px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:#7FD4E8;margin-bottom:18px;position:relative;">Company-Wide Litigation, In One Glance</div>';
   h += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:28px;position:relative;">';
@@ -11352,7 +11356,7 @@ function attorneyDetailV(a){
   h += '<div style="width:'+sc.dismissPct+'%;background:var(--surf3);" title="Dismiss '+sc.dismissPct+'%"></div></div>';
   h += '<div style="font-size:11px;display:flex;flex-direction:column;gap:4px;">';
   h += '<div><span style="color:var(--green);">●</span> Win — '+sc.winPct+'%</div>';
-  h += '<div><span style="color:var(--pri2);">●</span> Settle — '+sc.settlePct+'%</div>';
+  h += '<div><span style="color:#C9A227;">●</span> Settle — '+sc.settlePct+'%</div>';
   h += '<div><span style="color:var(--dim);">●</span> Dismiss — '+sc.dismissPct+'%</div></div></div>';
 
   h += '<div class="card"><div class="sh"><span>Specialization Badges</span></div>';
@@ -11920,7 +11924,7 @@ function reportPreviewModal(){
   h += '<div class="modal-f">';
   h += '<button class="btn btn-out" onclick="exportCurrentReportCSV()">Export CSV</button>';
   h += '<button class="btn btn-out" onclick="genRptAI(\''+S.reportId+'\')">★ AI Insights</button>';
-  if (S.viewingSavedId) h += '<button class="btn btn-out" style="color:var(--pri2);" onclick="openEmailModal(\''+S.viewingSavedId+'\')">✉ Email Report</button>';
+  if (S.viewingSavedId) h += '<button class="btn btn-out" style="color:#C9A227;" onclick="openEmailModal(\''+S.viewingSavedId+'\')">✉ Email Report</button>';
   h += '<button class="btn btn-pri" onclick="st({showReportPreview:false})">Close</button>';
   h += '</div></div></div>';
   return h;
@@ -12255,7 +12259,7 @@ function teamModalV(){
    password screen's shape, but on success logs the new user
    straight in rather than sending them back to a plain sign-in form. */
 function acceptInviteScreenV(){
-  let h = '<div style="min-height:100vh;background:linear-gradient(160deg,#0F172A 0%,#1E293B 45%,#0F766E 130%);display:flex;align-items:center;justify-content:center;padding:24px;">';
+  let h = '<div class="auth-screen" style="min-height:100vh;background:#071018;display:flex;align-items:center;justify-content:center;padding:24px;">';
   h += '<div style="width:100%;max-width:400px;">';
   h += '<div class="card" style="padding:30px 28px;">';
   h += '<div class="serif" style="font-size:20px;font-weight:700;color:var(--ink);margin-bottom:6px;">You\'ve been invited</div>';
@@ -12797,7 +12801,7 @@ function payablesHubV(){
 
   h += '<div class="kpi-grid">';
   h += '<div class="kpi"><div class="kpi-l">Total Outstanding</div><div class="kpi-v" style="color:var(--gold);">'+fV(totalOutstanding)+'</div><div class="kpi-sub">'+outstanding.length+' open</div></div>';
-  h += '<div class="kpi"><div class="kpi-l">Pending Approval</div><div class="kpi-v" style="color:var(--pri2);">'+fV(totalPendingApproval)+'</div><div class="kpi-sub">'+pendingApproval.length+' waiting</div></div>';
+  h += '<div class="kpi"><div class="kpi-l">Pending Approval</div><div class="kpi-v" style="color:#C9A227;">'+fV(totalPendingApproval)+'</div><div class="kpi-sub">'+pendingApproval.length+' waiting</div></div>';
   h += '<div class="kpi"><div class="kpi-l">Paid This Month</div><div class="kpi-v" style="color:var(--green);">'+fV(totalPaidThisMonth)+'</div><div class="kpi-sub">'+paidThisMonth.length+' payment'+(paidThisMonth.length!==1?'s':'')+'</div></div>';
   h += '<div class="kpi"><div class="kpi-l">Overdue</div><div class="kpi-v" style="color:'+(overdue.length?'var(--red)':'var(--green)')+';">'+overdue.length+'</div><div class="kpi-sub">'+fV(overdue.reduce((s,p)=>s+p.amount,0))+'</div></div>';
   h += '</div>';
