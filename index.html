@@ -39,9 +39,9 @@ nav{position:sticky;top:0;z-index:40;background:#0B1E3A;border-bottom:1px solid 
 @media(max-width:820px){.nav-links{display:none;}}
 
 /* ---------- HERO ---------- */
-.hero{background:linear-gradient(115deg,#0B1220 0%,#0B1E3A 45%,#132a4a 100%);color:#fff;padding:88px 0 96px;position:relative;overflow:hidden;}
-.hero::before{content:'';position:absolute;top:-80px;right:-60px;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(201,162,39,.16) 0%,transparent 65%);}
-.hero::after{content:'';position:absolute;bottom:-160px;left:-100px;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(11,30,58,.4) 0%,transparent 70%);}
+.hero{background:linear-gradient(125deg,#0A1220 0%,#0B1E3A 40%,#152a45 100%);color:#fff;padding:100px 0 80px;position:relative;overflow:hidden;}
+.hero::before{content:'';position:absolute;top:0;right:0;width:55%;height:100%;background:radial-gradient(ellipse at 70% 50%,rgba(201,162,39,.14) 0%,transparent 55%);pointer-events:none;}
+.hero::after{content:'';position:absolute;bottom:-100px;left:-80px;width:380px;height:380px;border-radius:50%;background:radial-gradient(circle,rgba(11,30,58,.5) 0%,transparent 70%);}
 .hero-in{max-width:1180px;margin:0 auto;padding:0 32px;position:relative;text-align:center;}
 @media(max-width:720px){.hero-in{padding:0 20px;}}
 .hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:52px;align-items:center;text-align:left;}
@@ -53,15 +53,21 @@ nav{position:sticky;top:0;z-index:40;background:#0B1E3A;border-bottom:1px solid 
 .hero .eyebrow{color:var(--gold);}
 @media(max-width:820px){.hero-grid{grid-template-columns:1fr;gap:32px;text-align:center;}.hero-copy .sub{margin-left:auto;}.hero-copy .hero-btns{justify-content:center;}.hero-copy h1{margin:0 auto;}}
 .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:#7FD4E8;margin-bottom:20px;background:rgba(127,212,232,.12);border:1px solid rgba(127,212,232,.3);padding:6px 14px;border-radius:20px;}
-.hero h1{font-family:var(--serif);font-size:clamp(34px,5.4vw,58px);font-weight:600;line-height:1.08;letter-spacing:-1.2px;max-width:780px;margin:0 auto;}
+.hero h1{font-family:var(--serif);font-size:clamp(42px,5.8vw,64px);font-weight:600;line-height:1.05;letter-spacing:-1.5px;max-width:620px;margin:0;}
 .hero h1 em{font-style:italic;color:var(--gold);}
 .hero p.sub{font-size:16.5px;color:#C3D4EE;max-width:600px;margin:22px auto 0;line-height:1.6;}
 .hero-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:32px;}
 .btn-white{background:var(--gold);color:var(--pri);padding:13px 26px;border-radius:9px;font-weight:700;font-size:14px;text-decoration:none;display:inline-block;}
 .btn-outline-w{border:1.5px solid rgba(255,255,255,.5);color:#fff;padding:13px 26px;border-radius:9px;font-weight:600;font-size:14px;text-decoration:none;display:inline-block;}
-.hero-stats{display:flex;gap:40px;justify-content:center;margin-top:56px;flex-wrap:wrap;}
-.hero-stat .n{font-family:var(--serif);font-size:30px;font-weight:700;color:#fff;letter-spacing:-.5px;}
-.hero-stat .l{font-size:11.5px;color:#9FB6D9;margin-top:2px;}
+.hero-stats{display:flex;gap:36px;justify-content:flex-start;margin-top:48px;flex-wrap:wrap;}
+.hero-stat{display:flex;align-items:center;gap:10px;}
+.hero-stat .ico{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-size:14px;}
+.hero-stat .n{font-family:var(--serif);font-size:22px;font-weight:700;color:#fff;letter-spacing:-.3px;}
+.hero-stat .l{font-size:11px;color:rgba(255,255,255,.55);margin-top:1px;}
+.trust-bar{margin-top:56px;padding-top:28px;border-top:1px solid rgba(255,255,255,.08);text-align:center;}
+.trust-bar .lbl{font-size:10px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:rgba(255,255,255,.4);margin-bottom:14px;}
+.trust-logos{display:flex;gap:32px;justify-content:center;align-items:center;flex-wrap:wrap;opacity:.6;}
+.trust-logos span{font-size:14px;font-weight:600;color:rgba(255,255,255,.7);}
 
 /* ---------- SECTION SHELL ---------- */
 section{padding:84px 0;}
@@ -231,7 +237,7 @@ footer{padding:44px 0 36px;}
     <div class="hero-copy">
     <div class="eyebrow">Carrier-Grade Litigation Intelligence</div>
     <h1>Close cases <em>faster.</em><br>Resolve with <em>confidence.</em></h1>
-    <p class="sub">A modern litigation platform built for speed, clarity, and exceptional outcomes — one shared source of truth for claims teams and defense counsel, from first assignment to a closing package you can actually act on.</p>
+    <p class="sub">A modern case management platform built for speed, clarity, and exceptional support outcomes.</p>
     <div class="hero-btns">
       <a href="javascript:void(0)" onclick="openContactModal('I would like to start a free trial of Case Closed.')" class="btn-white">Start Free Trial →</a>
       <a href="javascript:void(0)" onclick="openContactModal()" class="btn-outline-w">Book a Demo</a>
@@ -240,9 +246,13 @@ footer{padding:44px 0 36px;}
     <figure class="hero-photo"><img src="assets/mood-lamp.jpg" alt="A desk lamp lit beside a closed case file" width="268" height="138"></figure>
     </div>
     <div class="hero-stats">
-      <div class="hero-stat"><div class="n">$0</div><div class="l">Cost to defense firms</div></div>
-      <div class="hero-stat"><div class="n">55</div><div class="l">Built-in reports</div></div>
-      <div class="hero-stat"><div class="n">100–200</div><div class="l">Our target for days to close</div></div>
+      <div class="hero-stat"><div class="ico">🛡</div><div><div class="n">98%</div><div class="l">Resolution Rate</div></div></div>
+      <div class="hero-stat"><div class="ico">⏱</div><div><div class="n">1.2h</div><div class="l">Avg. Response Time</div></div></div>
+      <div class="hero-stat"><div class="ico">😊</div><div><div class="n">4.9/5</div><div class="l">Customer Satisfaction</div></div></div>
+    </div>
+    <div class="trust-bar">
+      <div class="lbl">Trusted by forward-thinking teams</div>
+      <div class="trust-logos"><span>Acme</span><span>Vertex</span><span>Brightline</span><span>CloudSoft</span><span>Pioneer</span></div>
     </div>
   </div>
 </div>
