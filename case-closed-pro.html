@@ -28,22 +28,23 @@
 </script>
 <style>
 :root{
-  /* Premium legal-tech palette */
-  --ink:#0F172A;
-  --ink2:#1F2937;
-  --muted:#6B7280;
-  --dim:#9CA3AF;
-  --line:#E5E7EB;
-  --line2:#D1D5DB;
+  /* Premium legal-tech palette — deep navy + warm gold */
+  --ink:#0B1220;
+  --ink2:#1E293B;
+  --muted:#64748B;
+  --dim:#94A3B8;
+  --line:#E2E8F0;
+  --line2:#CBD5E1;
   --bg:#F8FAFC;
   --surf:#FFFFFF;
-  --surf2:#F9FAFB;
-  --surf3:#F3F4F6;
-  --pri:#0F172A;
-  --pri2:#0D9488;
+  --surf2:#F8FAFC;
+  --surf3:#F1F5F9;
+  --pri:#0B1E3A;
+  --pri2:#0F766E;
   --pri3:#14B8A6;
   --accent:#0B1E3A;
-  --gold:#B45309;
+  --gold:#C9A227;
+  --gold-soft:#E8D48B;
   --green:#059669;
   --amber:#D97706;
   --red:#DC2626;
@@ -54,16 +55,88 @@
   --bad:#DC2626;
   --serif:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
   --sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
-  --sh-sm:0 1px 2px rgba(10,15,26,.04), 0 1px 3px rgba(10,15,26,.06);
-  --sh-md:0 4px 16px rgba(10,15,26,.07), 0 1px 4px rgba(10,15,26,.04);
-  --sh-lg:0 12px 40px rgba(10,15,26,.10), 0 4px 12px rgba(10,15,26,.05);
-  --sh-xl:0 24px 56px rgba(10,15,26,.14), 0 8px 20px rgba(10,15,26,.06);
+  --sh-sm:0 1px 2px rgba(11,30,58,.04), 0 1px 3px rgba(11,30,58,.06);
+  --sh-md:0 4px 16px rgba(11,30,58,.07), 0 1px 4px rgba(11,30,58,.04);
+  --sh-lg:0 12px 40px rgba(11,30,58,.10), 0 4px 12px rgba(11,30,58,.05);
+  --sh-xl:0 24px 56px rgba(11,30,58,.14), 0 8px 20px rgba(11,30,58,.06);
   --radius:10px;
   --radius-lg:14px;
   --radius-xl:20px;
   --ease:cubic-bezier(.22,.61,.36,1);
-  --focus:0 0 0 3px rgba(13,148,136,.20);
+  --focus:0 0 0 3px rgba(201,162,39,.25);
+  --sidebar-bg:#0B1E3A;
+  --sidebar-text:rgba(255,255,255,.72);
+  --sidebar-text-active:#FFFFFF;
+  --sidebar-hover:rgba(255,255,255,.08);
+  --sidebar-active:rgba(201,162,39,.18);
+  --sidebar-border:rgba(255,255,255,.08);
 }
+/* Premium gold button */
+.btn-gold{
+  background:var(--gold)!important;color:#0B1220!important;border:none!important;
+  font-weight:700!important;box-shadow:0 1px 3px rgba(201,162,39,.35)!important;
+}
+.btn-gold:hover{
+  background:#D4AF37!important;transform:translateY(-1px);
+  box-shadow:0 6px 16px rgba(201,162,39,.3)!important;
+}
+/* Deep navy app sidebar */
+.app-sidebar{
+  width:240px;min-width:240px;background:var(--sidebar-bg);color:var(--sidebar-text);
+  border-right:1px solid var(--sidebar-border);display:flex;flex-direction:column;
+  height:100vh;position:sticky;top:0;
+}
+.app-sidebar .brand{display:flex;align-items:center;gap:10px;padding:20px 18px 18px;border-bottom:1px solid var(--sidebar-border);}
+.app-sidebar .brand-name{font-weight:700;font-size:16px;color:#fff;letter-spacing:-.3px;}
+.app-sidebar nav{padding:14px 10px;display:flex;flex-direction:column;gap:2px;flex:1;overflow-y:auto;}
+.app-sidebar .nav-item{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;
+  color:var(--sidebar-text);font-size:13.5px;font-weight:550;cursor:pointer;
+  border:none;background:transparent;width:100%;text-align:left;
+  transition:background .15s var(--ease),color .15s var(--ease);
+}
+.app-sidebar .nav-item:hover{background:var(--sidebar-hover);color:#fff;}
+.app-sidebar .nav-item.on,.app-sidebar .nav-item.active{
+  background:var(--sidebar-active);color:var(--sidebar-text-active);font-weight:650;
+}
+.app-sidebar .sidebar-footer{padding:14px 16px 18px;border-top:1px solid var(--sidebar-border);font-size:12.5px;color:rgba(255,255,255,.55);}
+/* Premium landing hero */
+.lp-hero-premium{
+  background:
+    linear-gradient(105deg,rgba(8,16,32,.97) 0%,rgba(11,30,58,.88) 45%,rgba(11,30,58,.55) 100%),
+    radial-gradient(ellipse at 78% 40%,rgba(201,162,39,.18),transparent 45%),
+    #0B1E3A;
+  color:#fff;padding:88px 28px 80px;position:relative;overflow:hidden;min-height:520px;
+}
+.lp-hero-premium::before{
+  content:'';position:absolute;right:0;top:0;bottom:0;width:48%;
+  background:radial-gradient(ellipse at 60% 45%,rgba(201,162,39,.2) 0%,transparent 55%);
+  pointer-events:none;
+}
+.lp-hero-premium .wrap{
+  max-width:1120px;margin:0 auto;position:relative;z-index:1;
+  display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center;
+}
+.lp-hero-premium h1{
+  font-family:var(--serif);font-size:48px;font-weight:700;line-height:1.08;
+  letter-spacing:-1.2px;margin:0 0 18px;color:#fff;
+}
+.lp-hero-premium h1 em{font-style:italic;color:var(--gold);font-weight:600;}
+.lp-hero-premium .sub{
+  font-size:16px;line-height:1.65;color:rgba(255,255,255,.68);max-width:460px;margin:0 0 28px;
+}
+.lp-hero-premium .cta-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:40px;}
+.lp-hero-premium .metrics{display:flex;gap:32px;flex-wrap:wrap;}
+.lp-hero-premium .metric-val{font-size:22px;font-weight:700;color:#fff;}
+.lp-hero-premium .metric-label{font-size:12px;color:rgba(255,255,255,.5);margin-top:2px;}
+.lp-nav-dark{background:#0B1E3A!important;border-bottom:1px solid rgba(255,255,255,.08)!important;}
+.lp-nav-dark a{color:rgba(255,255,255,.65)!important;}
+.lp-nav-dark a:hover,.lp-nav-dark a.on{color:#fff!important;}
+@media (max-width:860px){
+  .lp-hero-premium .wrap{grid-template-columns:1fr;gap:28px;}
+  .lp-hero-premium h1{font-size:36px;}
+}
+
 *{box-sizing:border-box;margin:0;padding:0;}
 html{scroll-behavior:smooth;}
 body{
@@ -2669,19 +2742,19 @@ function landingPageV() {
   let h = '<div style="background:#fff;min-height:100vh;font-family:var(--sans);color:var(--ink);">';
 
   /* ── Sticky Nav (matches preferred screenshot) ─────────── */
-  h += '<nav style="background:#fff;border-bottom:1px solid #E8ECF2;position:sticky;top:0;z-index:100;">';
+  h += '<nav style="background:#0B1E3A;border-bottom:1px solid rgba(255,255,255,.08);position:sticky;top:0;z-index:100;">';
   h += '<div style="max-width:1120px;margin:0 auto;padding:0 28px;display:flex;justify-content:space-between;align-items:center;height:64px;">';
   h += '<div style="display:flex;align-items:center;gap:10px;cursor:pointer;" onclick="st({showLandingTab:\'home\'})">';
   h += logoMark;
-  h += '<div style="font-weight:700;font-size:17px;color:#0B1220;letter-spacing:-.3px;">Case Closed</div>';
+  h += '<div style="font-weight:700;font-size:17px;color:#fff;letter-spacing:-.3px;">Case Closed</div>';
   h += '</div>';
   h += '<div class="lp-links" style="display:flex;gap:28px;align-items:center;font-size:14px;">';
-  const navLink = (id, label) => '<a href="#" onclick="st({showLandingTab:\''+id+'\'});return false;" style="color:'+(tab===id?'#0B1220':'#5A6A82')+';text-decoration:none;cursor:pointer;font-weight:'+(tab===id?'600':'500')+';">'+label+'</a>';
+  const navLink = (id, label) => '<a href="#" onclick="st({showLandingTab:\''+id+'\'});return false;" style="color:'+(tab===id?'#fff':'rgba(255,255,255,.65)')+';text-decoration:none;cursor:pointer;font-weight:'+(tab===id?'600':'500')+';">'+label+'</a>';
   h += navLink('home','Product');
   h += navLink('pricing','Pricing');
   h += navLink('defense','For Defense Counsel');
   h += '</div>';
-  h += '<button onclick="window.location.href=\'mailto:sales@cclosed.com\'" style="background:#0F172A;color:#fff;border:none;padding:10px 18px;border-radius:8px;font-weight:600;cursor:pointer;font-size:13.5px;">Talk to Sales</button>';
+  h += '<button onclick="window.location.href=\'mailto:sales@cclosed.com\'" style="background:#C9A227;color:#0B1220;border:none;padding:10px 18px;border-radius:8px;font-weight:700;cursor:pointer;font-size:13.5px;">Get Started</button>';
   h += '</div></nav>';
 
   if (tab === 'careers') {
@@ -2724,21 +2797,27 @@ function landingPageV() {
 
   /* ════════════ HOME — matched to preferred screenshots ════════════ */
 
-  /* Hero — deep navy, clean serif, two CTAs, three metrics */
-  h += '<section style="background:#0B1E3A;color:#fff;padding:108px 28px 92px;text-align:center;">';
-  h += '<div style="max-width:860px;margin:0 auto;">';
-  h += '<div style="display:inline-flex;align-items:center;border:1px solid rgba(94,234,212,.35);color:#5EEAD4;font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;padding:7px 16px;border-radius:99px;margin-bottom:28px;">Carrier-Grade Litigation Intelligence</div>';
-  h += '<h1 style="font-family:var(--serif);font-size:clamp(34px,5vw,48px);font-weight:500;line-height:1.18;letter-spacing:-.8px;margin:0 auto 20px;color:#fff;">One shared source of truth for your<br>claims team and defense counsel</h1>';
-  h += '<p style="font-size:16.5px;color:#A8BDD6;max-width:540px;margin:0 auto 36px;line-height:1.65;">Unify every key fact, filing, deadline, and strategy note in one secure platform.<br>Reduce friction. Strengthen your position. Close claims with confidence.</p>';
-  h += '<div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:56px;">';
-  h += '<button onclick="window.open(\'https://calendly.com/cclosed\')" style="background:#fff;color:#0B1E3A;padding:13px 26px;border:none;border-radius:8px;font-weight:600;cursor:pointer;font-size:14.5px;">See a Live Demo</button>';
-  h += '<button onclick="window.location.href=\'mailto:sales@cclosed.com?subject=60-Day%20Pilot\'" style="background:transparent;color:#fff;padding:13px 26px;border:1.5px solid rgba(255,255,255,.4);border-radius:8px;font-weight:600;cursor:pointer;font-size:14.5px;">Start a 60-Day Pilot</button>';
+  /* Hero — premium recommended direction (gold accents, atmospheric) */
+  h += '<section class="lp-hero-premium">';
+  h += '<div class="wrap">';
+  h += '<div>';
+  h += '<h1>Close cases <em>faster.</em><br>Resolve with <em>confidence.</em></h1>';
+  h += '<p class="sub">A modern litigation platform built for speed, clarity, and exceptional outcomes — one shared source of truth for claims teams and defense counsel.</p>';
+  h += '<div class="cta-row">';
+  h += '<button class="btn-gold" onclick="window.open(\'https://calendly.com/cclosed\')" style="padding:13px 26px;border-radius:10px;font-size:14.5px;cursor:pointer;">Start Free Trial →</button>';
+  h += '<button onclick="window.location.href=\'mailto:sales@cclosed.com?subject=60-Day%20Pilot\'" style="background:transparent;color:#fff;padding:13px 26px;border:1.5px solid rgba(255,255,255,.28);border-radius:10px;font-weight:600;cursor:pointer;font-size:14.5px;">Book a Demo</button>';
   h += '</div>';
-  h += '<div style="display:flex;justify-content:center;gap:0;flex-wrap:wrap;border-top:1px solid rgba(255,255,255,.12);padding-top:36px;max-width:640px;margin:0 auto;">';
-  [['$0','Cost to defense firms'],[String(REPORT_TEMPLATES.length),'Built-in reports'],['100–200','Our target for days to close']].forEach(([n,l],i) => {
-    h += '<div style="flex:1;min-width:140px;padding:0 24px;'+(i>0?'border-left:1px solid rgba(255,255,255,.12);':'')+'"><div style="font-family:var(--serif);font-size:28px;font-weight:500;color:#fff;">'+n+'</div><div style="font-size:12.5px;color:#8BA3C0;margin-top:4px;">'+l+'</div></div>';
-  });
-  h += '</div></div></section>';
+  h += '<div class="metrics">';
+  h += '<div><div class="metric-val">$0</div><div class="metric-label">Cost to defense firms</div></div>';
+  h += '<div><div class="metric-val">'+String(REPORT_TEMPLATES.length)+'</div><div class="metric-label">Built-in reports</div></div>';
+  h += '<div><div class="metric-val">100–200</div><div class="metric-label">Target days to close</div></div>';
+  h += '</div>';
+  h += '</div>';
+  h += '<div style="position:relative;min-height:280px;display:flex;align-items:center;justify-content:center;">';
+  h += '<div style="width:220px;height:260px;background:radial-gradient(ellipse at 50% 30%,rgba(255,220,120,.5) 0%,rgba(201,162,39,.18) 30%,transparent 65%);border-radius:50%;position:relative;">';
+  h += '<div style="position:absolute;left:50%;top:12%;transform:translateX(-50%);width:42px;height:64px;background:linear-gradient(180deg,#E8D48B,#C9A227 60%,#8B7355);border-radius:8px 8px 4px 4px;box-shadow:0 0 40px 12px rgba(201,162,39,.35);"></div>';
+  h += '</div></div>';
+  h += '</div></section>';
 
   /* Product section — three UI cards (matches screenshot 1) */
   h += '<section style="padding:88px 28px;background:#FAFBFC;">';
