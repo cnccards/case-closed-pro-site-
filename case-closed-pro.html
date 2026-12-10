@@ -478,7 +478,7 @@ tr.row-link:hover td{background:#EEF3FB;}
 .role-tab.admin-tab{color:var(--muted);}
 .role-tab.admin-tab:hover:not(.on){background:var(--surf3);color:var(--ink);}
 .role-tab.admin-tab.on{background:var(--pri);color:#fff;box-shadow:0 2px 6px rgba(11,30,58,.2);}
-.role-tab.on{background:var(--pri);color:#fff;box-shadow:0 2px 6px rgba(11,30,58,.2);}
+.role-tab.on{background:#0B1E3A;color:#fff;box-shadow:0 2px 6px rgba(11,30,58,.25);border-bottom:2px solid var(--gold);}
 .role-tab:hover:not(.on){background:var(--surf3);color:var(--ink);}
 .divider{height:1px;background:var(--line);margin:14px 0;}
 
@@ -3367,7 +3367,7 @@ function render(){
   if (S.showScheduleTaskModal) html += scheduleTaskModalV();
   /* AI Intake Modal */
   if (S.showAiIntake) html += aiClaimIntakeModalV();
-    if (S.showPrivacy) html += '<div style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:100;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;"><div style="background:#fff;width:90%;max-width:900px;margin:20px 0;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.3);"><div style="position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);padding:20px;display:flex;justify-content:space-between;align-items:center;"><div style="font-weight:700;font-size:18px;">Privacy Policy</div><button onclick="st({showPrivacy:false})" style="background:none;border:none;font-size:24px;cursor:pointer;color:var(--muted);">&times;</button></div>'+privacyPolicyV()+'</div></div>';
+    if (S.showPrivacy) html += '<div style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:100;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;"><div style="background:#fff;width:90%;max-width:900px;margin:20px 0;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.3);"><div style="position:sticky;top:0;background:#0B1E3A;border-bottom:1px solid rgba(255,255,255,.08);padding:20px;display:flex;justify-content:space-between;align-items:center;"><div style="font-weight:700;font-size:18px;">Privacy Policy</div><button onclick="st({showPrivacy:false})" style="background:none;border:none;font-size:24px;cursor:pointer;color:var(--muted);">&times;</button></div>'+privacyPolicyV()+'</div></div>';
     if (S.showTerms) html += '<div style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:100;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;"><div style="background:#fff;width:90%;max-width:900px;margin:20px 0;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.3);"><div style="position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);padding:20px;display:flex;justify-content:space-between;align-items:center;"><div style="font-weight:700;font-size:18px;">Terms of Service</div><button onclick="st({showTerms:false})" style="background:none;border:none;font-size:24px;cursor:pointer;color:var(--muted);">&times;</button></div>'+termsOfServiceV()+'</div></div>';
     
     /* BLOCKER 5: Add team invite modal */
