@@ -4865,12 +4865,13 @@ function termsOfServiceV(){
 function userMenuHtml(){
   const u = S.currentUser;
   if (!u) return '';
+  if (S.avatarUrl === undefined) { S.avatarUrl = null; loadAvatar(); }
   const initials = (u.name||'U').split(' ').map(p=>p[0]).join('').slice(0,2).toUpperCase();
   const personaLabel = u.persona === 'defense' ? 'Defense Counsel' : 'Claims / Carrier';
   return '<div style="position:relative;">'+
     '<button onclick="st({showUserMenu:!S.showUserMenu})" style="display:flex;align-items:center;gap:8px;background:transparent;border:1px solid var(--line);border-radius:20px;padding:4px 10px 4px 4px;cursor:pointer;">'+
-      '<span style="width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center;">'+esc(initials)+'</span>'+
-      '<span style="font-size:12px;font-weight:600;color:var(--ink);">'+esc(u.name)+'</span>'+
+      '<span style="width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center;overflow:hidden;">'+(S.avatarUrl?'<img src="'+S.avatarUrl+'" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover;display:block;">':esc(initials))+'</span>'+
+      '<span style="font-size:12px;font-weight:600;color:#fff;">'+esc(u.name)+'</span>'+
     '</button>'+
     (S.showUserMenu ? (
       '<div style="position:absolute;left:0;bottom:44px;background:#fff;border:1px solid var(--line);border-radius:9px;box-shadow:0 10px 30px rgba(0,10,30,.15);min-width:200px;z-index:60;overflow:hidden;">'+
@@ -4881,7 +4882,7 @@ function userMenuHtml(){
         '</div>'+
         '<div onclick="st({showSecurityModal:true,showUserMenu:false,securityError:\'\'})" style="padding:10px 14px;font-size:12.5px;cursor:pointer;color:var(--ink);">Security &amp; 2FA</div>'+
         '<div onclick="openTeamModal()" style="padding:10px 14px;font-size:12.5px;cursor:pointer;color:var(--ink);">Team Members</div>'+
-        '<div onclick="logout()" style="padding:10px 14px;font-size:12.5px;cursor:pointer;color:var(--red);border-top:1px solid var(--surf3);">Sign Out</div>'+
+        '<label style="display:block;padding:10px 14px;font-size:12.5px;cursor:pointer;color:var(--ink);">Change photo<input type="file" accept="image/png,image/jpeg,image/webp" onchange="uploadAvatar(this.files[0])" style="display:none"></label>'+(S.avatarUrl?'<div onclick="removeAvatar()" style="padding:10px 14px;font-size:12.5px;cursor:pointer;color:var(--ink);">Remove photo</div>':'')+'<div onclick="logout()" style="padding:10px 14px;font-size:12.5px;cursor:pointer;color:var(--red);border-top:1px solid var(--surf3);">Sign Out</div>'+
       '</div>'
     ) : '')+
   '</div>';
@@ -5262,6 +5263,39 @@ function digestPrefV(){
     '<label style="display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--ink);line-height:1.5;cursor:pointer;">'+
     '<input type="checkbox" style="margin-top:3px;" '+(S.digestOptin?'checked ':'')+(loading?'disabled ':'')+'onchange="setDigestPref(this.checked)">'+
     '<span><strong>Email me a morning digest</strong><br><span style="color:var(--muted);">My tasks due today, overdue, and coming up. Off unless you turn it on, and you can turn it off any time.</span></span></label></div>';
+}
+async function loadAvatar(){
+  try { const d = await apiFetch('/api/me/avatar'); st({avatarUrl: d.avatar || null}); }
+  catch (e) { st({avatarUrl: null}); }
+}
+function resizeAvatar(file){
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const size = 128, c = document.createElement('canvas');
+      c.width = size; c.height = size;
+      const m = Math.min(img.width, img.height);
+      c.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, size, size);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read that image.')); };
+    img.src = url;
+  });
+}
+async function uploadAvatar(file){
+  if (!file) return;
+  if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { alert('Please choose a PNG, JPEG, or WebP image.'); return; }
+  try {
+    const dataUrl = await resizeAvatar(file);
+    await apiFetch('/api/me/avatar', {method:'PUT', body: JSON.stringify({avatar: dataUrl})});
+    st({avatarUrl: dataUrl, showUserMenu: false});
+  } catch (e) { alert('Could not save your photo: ' + e.message); }
+}
+async function removeAvatar(){
+  try { await apiFetch('/api/me/avatar', {method:'PUT', body: JSON.stringify({avatar: null})}); st({avatarUrl: null, showUserMenu: false}); }
+  catch (e) { alert('Could not remove your photo: ' + e.message); }
 }
 async function loadDigestPref(){
   try { const d = await apiFetch('/api/me/digest'); st({digestOptin: !!d.optin}); }
