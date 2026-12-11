@@ -3497,6 +3497,21 @@ app.put('/api/me/digest', async (req, res) => {
   res.json({ optin });
 });
 
+// Profile photo, stored on the user record. Client sends a small square JPEG/PNG/WebP data URL; null removes it.
+app.get('/api/me/avatar', async (req, res) => {
+  const r = await req.db.query('SELECT avatar_url FROM users WHERE id = $1 AND org_id = $2', [req.user.sub, req.orgId]).catch(() => ({ rows: [] }));
+  res.json({ avatar: (r.rows[0] && r.rows[0].avatar_url) || null });
+});
+app.put('/api/me/avatar', async (req, res) => {
+  const v = req.body ? req.body.avatar : undefined;
+  if (v !== null && (typeof v !== 'string' || v.length > 200000 || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(v))) {
+    return res.status(400).json({ error: 'Send a PNG, JPEG, or WebP image under about 150 KB.' });
+  }
+  await req.db.query('UPDATE users SET avatar_url = $1 WHERE id = $2 AND org_id = $3', [v, req.user.sub, req.orgId]);
+  await audit(req.orgId, req.user?.sub, 'me.avatar', 'user', req.user.sub, { changed: true }, req.ip);
+  res.json({ avatar: v });
+});
+
 // Draft status letter for one matter. A draft for a person to review; nothing is sent.
 app.get('/api/cases/:id/status-letter', async (req, res) => {
   const r = await req.db.query('SELECT * FROM cases WHERE id = $1 AND org_id = $2', [req.params.id, req.orgId]);
@@ -3559,6 +3574,7 @@ app.get('/api/audit-log.csv', requireOrgRole('admin'), async (req, res) => {
 
 // Adds the digest column on existing databases (new installs get it from schema.sql).
 pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS digest_optin BOOLEAN NOT NULL DEFAULT false').catch(e => console.error('digest_optin column:', e.message));
+pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT').catch(e => console.error('avatar_url column:', e.message));
 
 app.delete('/api/cases/:id', requireOrgRole('admin'), async (req, res) => {
   const result = await req.db.query('DELETE FROM cases WHERE id = $1 AND org_id = $2 RETURNING id', [req.params.id, req.orgId]);
