@@ -4882,7 +4882,7 @@ function userMenuHtml(){
         '</div>'+
         '<div onclick="st({showSecurityModal:true,showUserMenu:false,securityError:\'\'})" style="padding:10px 14px;font-size:12.5px;cursor:pointer;color:var(--ink);">Security &amp; 2FA</div>'+
         '<div onclick="openTeamModal()" style="padding:10px 14px;font-size:12.5px;cursor:pointer;color:var(--ink);">Team Members</div>'+
-        '<label style="display:block;padding:10px 14px;font-size:12.5px;cursor:pointer;color:var(--ink);">Change photo<input type="file" accept="image/png,image/jpeg,image/webp" onchange="uploadAvatar(this.files[0])" style="display:none"></label>'+(S.avatarUrl?'<div onclick="removeAvatar()" style="padding:10px 14px;font-size:12.5px;cursor:pointer;color:var(--ink);">Remove photo</div>':'')+'<div onclick="logout()" style="padding:10px 14px;font-size:12.5px;cursor:pointer;color:var(--red);border-top:1px solid var(--surf3);">Sign Out</div>'+
+        '<div onclick="document.getElementById(\'avatarPick\').click()" style="padding:10px 14px;font-size:12.5px;cursor:pointer;color:var(--ink);">Change photo<input id="avatarPick" type="file" accept="image/png,image/jpeg,image/webp" onclick="event.stopPropagation()" onchange="uploadAvatar(this.files[0])" style="display:none"></div>'+(S.avatarUrl?'<div onclick="removeAvatar()" style="padding:10px 14px;font-size:12.5px;cursor:pointer;color:var(--ink);">Remove photo</div>':'')+'<div onclick="logout()" style="padding:10px 14px;font-size:12.5px;cursor:pointer;color:var(--red);border-top:1px solid var(--surf3);">Sign Out</div>'+
       '</div>'
     ) : '')+
   '</div>';
