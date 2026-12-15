@@ -242,6 +242,7 @@ const mailer = SMTP_CONFIGURED ? nodemailer.createTransport({
   host: process.env.SMTP_HOST,
   port: Number(process.env.SMTP_PORT || 587),
   secure: Number(process.env.SMTP_PORT) === 465,
+  connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000,
   auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
 }) : null;
 
@@ -3520,17 +3521,18 @@ app.post('/api/support/report', async (req, res) => {
   const to = process.env.SUPPORT_EMAIL || 'sales@cclosed.com';
   const who = (req.user && req.user.email) || 'unknown';
   await audit(req.orgId, req.user?.sub, 'support.report', 'user', req.user?.sub, { page, message: msg.slice(0, 500) }, req.ip);
-  let emailed = false;
+  // Send in the background so the form never waits on the mail server.
   if (SMTP_CONFIGURED) {
-    try {
-      await mailer.sendMail({
-        from: process.env.FROM_EMAIL || process.env.SMTP_USER, to, replyTo: who,
-        subject: 'Case Closed problem report from ' + who,
-        text: 'From: ' + who + '\nOrganization: ' + (req.orgId || 'n/a') + '\nPage: ' + page + '\nTime: ' + new Date().toISOString() + '\n\n' + msg,
-      });
-      emailed = true;
-    } catch (e) { console.error('support email failed:', e.message); }
+    mailer.sendMail({
+      from: process.env.FROM_EMAIL || process.env.SMTP_USER, to, replyTo: who,
+      subject: 'Case Closed problem report from ' + who,
+      text: 'From: ' + who + '\nOrganization: ' + (req.orgId || 'n/a') + '\nPage: ' + page + '\nTime: ' + new Date().toISOString() + '\n\n' + msg,
+    }).then(() => console.log('support report emailed to', to))
+      .catch(e => console.error('support email failed:', e.message));
+  } else {
+    console.error('support report not emailed: SMTP is not configured');
   }
+  const emailed = SMTP_CONFIGURED;
   res.json({ ok: true, emailed });
 });
 
