@@ -482,6 +482,12 @@ function buildClosingSummaryText(c) {
 // App
 // ---------------------------------------------------------------
 const app = express();
+
+// Keep the server running if one request fails. Express 4 does not catch errors from async routes,
+// so a database error inside one request could otherwise stop the whole API.
+process.on('unhandledRejection', (err) => {
+  console.error('Unhandled promise rejection (request kept alive):', err && err.message ? err.message : err);
+});
 app.set('trust proxy', 1); // behind Render's proxy: use the real client address (rate limits, audit log)
 
 app.use(express.json({ limit: '15mb' })); // 10,000-row imports
