@@ -3521,12 +3521,18 @@ app.post('/api/support/report', async (req, res) => {
   const to = process.env.SUPPORT_EMAIL || 'sales@cclosed.com';
   const who = (req.user && req.user.email) || 'unknown';
   await audit(req.orgId, req.user?.sub, 'support.report', 'user', req.user?.sub, { page, message: msg.slice(0, 500) }, req.ip);
+  // Look up the organization's name so the email shows it, not its ID.
+  let orgName = req.orgId || 'n/a';
+  try {
+    const r = await q('SELECT name FROM organizations WHERE id = $1', [req.orgId]);
+    if (r.rows[0] && r.rows[0].name) orgName = r.rows[0].name;
+  } catch (e) { console.error('support: could not read org name:', e.message); }
   // Send in the background so the form never waits on the mail server.
   if (SMTP_CONFIGURED) {
     mailer.sendMail({
       from: process.env.FROM_EMAIL || process.env.SMTP_USER, to, replyTo: who,
       subject: 'Case Closed problem report from ' + who,
-      text: 'From: ' + who + '\nOrganization: ' + (req.orgId || 'n/a') + '\nPage: ' + page + '\nTime: ' + new Date().toISOString() + '\n\n' + msg,
+      text: 'From: ' + who + '\nOrganization: ' + orgName + '\nPage: ' + page + '\nTime: ' + new Date().toISOString() + '\n\n' + msg,
     }).then(() => console.log('support report emailed to', to))
       .catch(e => console.error('support email failed:', e.message));
   } else {
