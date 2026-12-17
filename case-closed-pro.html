@@ -704,6 +704,7 @@ body{line-height:1.5;}
 .sh{font-size:11px !important;font-weight:700 !important;letter-spacing:.6px !important;text-transform:uppercase !important;color:#334155 !important;}
 .hero{box-shadow:none !important;}
 .kpi-grid{grid-template-columns:repeat(auto-fit,minmax(128px,1fr)) !important;}
+.tour-hl{box-shadow:0 0 0 3px #C9A227 !important;border-radius:9px;}
 </style>
 
 </head>
@@ -4880,13 +4881,14 @@ function userMenuHtml(){
           '<div style="font-size:11px;color:var(--muted);margin-top:1px;">'+esc(u.email)+'</div>'+
           '<span class="tag" style="margin-top:6px;background:var(--surf3);color:var(--pri2);">'+personaLabel+'</span>'+
         '</div>'+
+        '<div onclick="tourStart()" style="padding:10px 14px;font-size:12.5px;cursor:pointer;color:var(--ink);">Take the product tour</div>'+
         '<div onclick="st({showSupport:true,showUserMenu:false,supportDone:false,supportErr:\'\'})" style="padding:10px 14px;font-size:12.5px;cursor:pointer;color:var(--ink);">Report a problem</div>'+
         '<div onclick="st({showSecurityModal:true,showUserMenu:false,securityError:\'\'})" style="padding:10px 14px;font-size:12.5px;cursor:pointer;color:var(--ink);">Security &amp; 2FA</div>'+
         '<div onclick="openTeamModal()" style="padding:10px 14px;font-size:12.5px;cursor:pointer;color:var(--ink);">Team Members</div>'+
         '<div onclick="document.getElementById(\'avatarPick\').click()" style="padding:10px 14px;font-size:12.5px;cursor:pointer;color:var(--ink);">Change photo<input id="avatarPick" type="file" accept="image/png,image/jpeg,image/webp" onclick="event.stopPropagation()" onchange="uploadAvatar(this.files[0])" style="display:none"></div>'+(S.avatarUrl?'<div onclick="removeAvatar()" style="padding:10px 14px;font-size:12.5px;cursor:pointer;color:var(--ink);">Remove photo</div>':'')+'<div onclick="logout()" style="padding:10px 14px;font-size:12.5px;cursor:pointer;color:var(--red);border-top:1px solid var(--surf3);">Sign Out</div>'+
       '</div>'
     ) : '')+
-  '</div>'+supportOverlayHtml();
+  '</div>'+supportOverlayHtml()+tourOverlayHtml();
 }
 
 /* ── AUTHENTICATION ────────────────────────────────────────
@@ -5231,6 +5233,60 @@ async function welcomeSentinelSend(){
   st({sentMsgs: msgs.concat([{role:'assistant', content: reply}]), sentBusy:false});
 }
 
+/* ── PRODUCT TOUR ──────────────────────────────────────────
+   A short guided walkthrough. Each step opens the real screen
+   and outlines its button in the sidebar. S.tourStep is the
+   current step index, or null when the tour is closed. */
+const TOUR_STEPS = [
+  {role:'today', title:'Today', body:'Your daily starting point: what is due, overdue, and needs a decision today.'},
+  {role:'litigation', title:'Litigation', body:'The portfolio dashboard. See open matters, exposure, and closing readiness across your book.'},
+  {role:'matters', title:'All Matters', body:'Every matter in one searchable list. Open any matter to see its file.'},
+  {role:'demands', title:'Demands', body:'Track demands and their deadlines so time-limited demands never slip.'},
+  {role:'approvals', title:'Approvals', body:'Requests waiting on you, ready to approve or send back.'},
+  {role:'calendar', title:'Calendar', body:'Dates from your matters, including deadlines, trials, and mediations.'},
+  {role:'execvs', title:'Executive Shield', body:'A leadership view of exposure and risk across the portfolio.'},
+  {role:'matters', title:'Inside a matter', body:'Open any matter to use its tabs: overview, dates, evidence, experts, settlement, and documents. The Sentinel tab answers questions about that file. You can restart this tour anytime from the account menu.'}
+];
+
+function tourOverlayHtml(){
+  if (S.tourStep == null || !TOUR_STEPS[S.tourStep]) return '';
+  const i = S.tourStep, n = TOUR_STEPS.length, s = TOUR_STEPS[i];
+  const last = i === n - 1;
+  return '<div id="tourCard" role="dialog" aria-label="Product tour" style="position:fixed;left:272px;bottom:28px;width:340px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px rgba(0,10,30,.25);padding:18px 20px;z-index:300;">'+
+    '<div style="font-size:11px;font-weight:700;color:#A8851C;letter-spacing:.6px;text-transform:uppercase;">Tour · '+(i+1)+' of '+n+'</div>'+
+    '<div class="serif" style="font-size:18px;font-weight:700;color:var(--ink);margin-top:4px;">'+esc(s.title)+'</div>'+
+    '<div style="font-size:13px;color:var(--muted);line-height:1.55;margin-top:6px;">'+esc(s.body)+'</div>'+
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:8px;">'+
+      '<button class="btn btn-out" style="font-size:12px;" onclick="tourEnd()">End tour</button>'+
+      '<div style="display:flex;gap:6px;">'+
+        (i > 0 ? '<button class="btn btn-out" onclick="tourStep('+(i-1)+')">Back</button>' : '')+
+        '<button class="btn btn-pri" style="background:#C9A227;color:#071018;" onclick="'+(last ? 'tourEnd()' : 'tourStep('+(i+1)+')')+'">'+(last ? 'Finish' : 'Next')+'</button>'+
+      '</div>'+
+    '</div>'+
+  '</div>';
+}
+
+function tourStart(){ tourStep(0); }
+
+function tourStep(i){
+  const s = TOUR_STEPS[i];
+  if (!s) return tourEnd();
+  st({tourStep:i, role:s.role, caseId:null, showWelcome:false, showUserMenu:false, navMore:false});
+  setTimeout(tourHighlight, 0);
+}
+
+function tourHighlight(){
+  document.querySelectorAll('.tour-hl').forEach(el => el.classList.remove('tour-hl'));
+  const s = S.tourStep != null ? TOUR_STEPS[S.tourStep] : null;
+  if (!s) return;
+  const b = document.querySelector('.app-sidebar button[onclick*="role:\'' + s.role + '\'"]');
+  if (b) { b.classList.add('tour-hl'); b.scrollIntoView({block:'nearest'}); }
+}
+
+function tourEnd(){
+  st({tourStep:null});
+}
+
 function welcomeV(){
   const u = S.currentUser;
   const isCarrier = u.persona !== 'defense';
@@ -5239,11 +5295,13 @@ function welcomeV(){
   h += welcomeSentinelV();
   h += digestPrefV();
   h += '<div class="serif" style="font-size:24px;font-weight:700;color:var(--ink);margin-bottom:10px;">Welcome, '+esc(u.name)+'</div>';
+  h += '<div style="max-width:600px;margin:0 auto 24px;text-align:left;"><div style="font-size:13px;font-weight:700;color:var(--ink);margin-bottom:8px;">Take a quick tour of Case Closed</div><iframe src="https://www.realcommit.com/embed/demo/dac5a1ff3711d147417ce776" width="100%" height="480" style="border:0;border-radius:14px;background:#071018;" loading="lazy" allowfullscreen title="Case Closed product tour"></iframe></div>';
   if (isCarrier) {
     h += '<p style="font-size:13.5px;color:var(--muted);line-height:1.7;max-width:460px;margin:0 auto 26px;">Let\'s get your litigated portfolio into view. Import your currently open matters to unlock the litigation dashboard, closing readiness tracking, and reporting.</p>';
     h += '<div style="background:#F8FAFC;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:0 auto 22px;max-width:520px;text-align:left;"><div style="font-weight:700;font-size:14px;color:var(--ink);">Not sure where to start? Request a free health check.</div><div style="font-size:13px;color:var(--muted);margin-top:4px;line-height:1.5;">Send us an export of your open cases. We return a report on upcoming deadlines, quiet files, unassigned matters, and reserves, and our team walks you through the results.</div><a href="mailto:sales@cclosed.com?subject=Health%20Check%20request" style="display:inline-block;margin-top:10px;font-size:13px;font-weight:700;color:#A68520;">Request your health check &rarr;</a></div>';
     h += '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">';
     h += '<button class="btn btn-pri" style="padding:12px 22px;" onclick="st({showWelcome:false,role:\'api\'})">Import Your Current Cases</button>';
+    h += '<button class="btn btn-out" style="padding:12px 22px;" onclick="tourStart()">Take the Tour</button>';
     h += '<button class="btn btn-out" style="padding:12px 22px;" onclick="st({showWelcome:false,role:\'litigation\'})">Skip — Show Me the Dashboard</button>';
     h += '</div>';
   } else {
