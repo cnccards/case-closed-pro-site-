@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Data Processing Agreement — Case Closed</title>
+<meta name="description" content="Case Closed Data Processing Agreement (DPA). Draft for customer review; attorney sign-off required before use."/>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{--ink:#0F172A;--muted:#5B6B85;--pri:#001C41;--bg:#F7F4EE;--surf:#FFFFFF;--line:#D7DEEA;--serif:'Fraunces',Georgia,serif;--sans:'Inter Tight',system-ui,sans-serif;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);font-family:var(--sans);color:var(--ink);line-height:1.65;}
+.wrap{max-width:800px;margin:0 auto;padding:48px 24px 80px;}
+h1{font-family:var(--serif);font-size:2.2rem;font-weight:700;margin-bottom:8px;}
+.sub{color:var(--muted);margin-bottom:24px;}
+.notice{background:#FEF3C7;border:1px solid #F59E0B;border-radius:10px;padding:16px;margin:20px 0;font-size:0.95rem;}
+h2{font-family:var(--serif);font-size:1.4rem;margin:28px 0 10px;}
+p,li{margin-bottom:10px;}
+ul{padding-left:20px;margin-bottom:14px;}
+a{color:#0056D2;}
+.footer{margin-top:40px;font-size:0.9rem;color:var(--muted);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p><a href="/">← Case Closed</a> · <a href="/security.html">Security & Trust</a></p>
+  <h1>Data Processing Agreement</h1>
+  <p class="sub">Last updated: December 22, 2026</p>
+
+  <div class="notice">
+    <strong>Attorney review required before use.</strong> This is a starting-point draft modeled on common SaaS DPA structure. Specific commitments (breach notification windows, audit rights, sub-processor process, deletion timelines) must be reviewed against actual infrastructure and negotiated with counsel before sending to customers. Do not execute or rely on this version without legal sign-off.
+  </div>
+
+  <p>This Data Processing Agreement (“DPA”) supplements the Terms of Service between Case Closed Pro (“Processor,” “we”) and the customer organization (“Controller,” “you”). It applies to the extent we process personal data on your behalf in connection with the Service.</p>
+
+  <h2>1. Roles</h2>
+  <p>You are the Controller (or Processor acting for your own clients) with respect to Customer Data containing personal data, including claimant information. We are a Processor acting only on your instructions.</p>
+
+  <h2>2. Scope of Processing</h2>
+  <p>We process Customer Data to provide litigation case management, reporting, closing checklists, and related features. Categories of data subjects include claimants and other individuals referenced in matter records, plus your Users. Categories of personal data include contact information, case and claim details, and (where applicable) information relating to injury or medical treatment in connection with liens and settlements.</p>
+
+  <h2>3. Processor Obligations</h2>
+  <ul>
+    <li>Process Customer Data only on documented instructions.</li>
+    <li>Ensure personnel are subject to confidentiality obligations.</li>
+    <li>Implement appropriate technical and organizational measures (TLS, encryption at rest via infrastructure, role-based access, activity logging, logical tenant isolation).</li>
+    <li>Assist with data-subject requests and security/breach obligations as required by applicable law.</li>
+    <li>Notify you without undue delay of any breach involving Customer Data.</li>
+    <li>Make available information reasonably necessary to demonstrate compliance and permit audits subject to reasonable conditions.</li>
+    <li>Delete or return Customer Data upon termination, subject to the retention terms below.</li>
+  </ul>
+
+  <h2>4. Sub-processors</h2>
+  <p>You provide general authorization for sub-processors. Current sub-processors include Render (hosting/database), Anthropic (AI features), an email delivery provider, and Vercel (website hosting). A current list is available on request. We will provide notice of material new sub-processors and a reasonable opportunity to object.</p>
+
+  <h2>5. Security Incident Response</h2>
+  <p>Upon confirming a security incident affecting Customer Data, we will notify you, provide information reasonably available about the nature and scope, take reasonable mitigation steps, and cooperate with your investigation.</p>
+
+  <h2>6. Data Return and Deletion</h2>
+  <p>After termination you may export Customer Data for 30 days. We then delete it from active systems; copies in backups are removed on a rolling schedule (typically within 90 days), unless longer retention is required by law.</p>
+
+  <h2>7. Liability and Term</h2>
+  <p>Liability under this DPA is subject to the limitations in the Terms of Service, except where applicable law prohibits limitation. This DPA takes effect with the Agreement and terminates with it (surviving obligations continue).</p>
+
+  <div class="footer">
+    <p><a href="/legal/privacy-policy.html">Privacy Policy</a> · <a href="/legal/terms-of-service.html">Terms of Service</a> · <a href="/security.html">Security & Trust</a> · <a href="/status.html">Status</a></p>
+    <p>Questions: <a href="mailto:legal@cclosed.com">legal@cclosed.com</a></p>
+  </div>
+</div>
+</body>
+</html>
