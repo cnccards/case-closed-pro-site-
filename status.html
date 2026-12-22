@@ -13,16 +13,20 @@ h1{font-size:22px;margin:0 0 4px}.sub{color:var(--mute);font-size:14px;margin-bo
 .list{margin-top:16px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
 .row{display:flex;justify-content:space-between;gap:12px;padding:13px 18px;border-bottom:1px solid var(--line);font-size:15px}.row:last-child{border:0}
 .row span:last-child{font-weight:600}.good{color:var(--ok)}.badc{color:var(--bad)}.muted{color:var(--mute);font-weight:400!important;font-size:13px}
+.note{margin-top:20px;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:12px;font-size:14px;color:var(--mute)}
 footer{margin-top:20px;color:var(--mute);font-size:13px}
 </style></head><body><main>
 <h1>Case Closed status</h1><div class="sub" id="sub">Checking…</div>
 <div class="banner" id="banner"><span class="dot"></span><span id="msg">Checking…</span></div>
 <div class="list" id="list"></div>
-<footer>Updates every 30 seconds. If this page says the service is waking up, give it a minute: it is starting after a quiet period. Questions: support@cclosed.com</footer>
+<div class="note">
+  Early-stage service. No formal SLA is published yet. We monitor the application and API continuously. Historical uptime and incident history will be added as the service matures. Questions: <a href="mailto:support@cclosed.com">support@cclosed.com</a> or <a href="/trust.html">Trust Center</a>.
+</div>
+<footer>Updates every 30 seconds. If this page says the service is waking up, give it a minute: it is starting after a quiet period.</footer>
 </main>
 <script>
 var API=(new URLSearchParams(location.search).get('api')||'https://case-closed-pro-site.onrender.com').replace(/\/$/,'');
-function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&','<':'<','>':'>','"':'"'}[c]})}
 function show(cls,msg,sub,comps){
   document.getElementById('banner').className='banner '+cls;document.getElementById('msg').textContent=msg;document.getElementById('sub').textContent=sub;
   document.getElementById('list').innerHTML=(comps||[]).map(function(c){return '<div class="row"><span>'+esc(c.name)+'</span><span class="'+(c.ok?'good':'badc')+'">'+(c.ok?'Working':(c.note||'Problem'))+(c.ms!=null&&c.ok?' <span class="muted">'+c.ms+' ms</span>':'')+'</span></div>'}).join('');
