@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Security & Trust — Case Closed</title>
+<meta name="description" content="How Case Closed protects customer data: isolation, encryption, access controls, audit logging, and AI data use."/>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{--ink:#0F172A;--muted:#5B6B85;--pri:#001C41;--bg:#F7F4EE;--surf:#FFFFFF;--line:#D7DEEA;--serif:'Fraunces',Georgia,serif;--sans:'Inter Tight',system-ui,sans-serif;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);font-family:var(--sans);color:var(--ink);line-height:1.6;}
+.wrap{max-width:800px;margin:0 auto;padding:48px 24px 80px;}
+h1{font-family:var(--serif);font-size:2.4rem;font-weight:700;margin-bottom:12px;}
+.sub{color:var(--muted);margin-bottom:32px;font-size:1.05rem;}
+h2{font-family:var(--serif);font-size:1.5rem;margin:32px 0 12px;}
+p,li{margin-bottom:10px;}
+ul{padding-left:20px;margin-bottom:16px;}
+a{color:#0056D2;}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:20px;margin:16px 0;}
+.footer{margin-top:48px;font-size:0.9rem;color:var(--muted);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p><a href="/">← Case Closed</a></p>
+  <h1>Security & Trust</h1>
+  <p class="sub">How we protect the claims and litigation data entrusted to Case Closed.</p>
+
+  <h2>Data Isolation</h2>
+  <p>Each customer’s data is logically isolated. Access controls ensure one organization cannot see another organization’s matters, documents, or activity.</p>
+
+  <h2>Encryption</h2>
+  <ul>
+    <li>All connections use TLS.</li>
+    <li>Passwords are stored as hashes only.</li>
+    <li>Data is encrypted at rest by the underlying infrastructure.</li>
+  </ul>
+
+  <h2>Access Controls</h2>
+  <ul>
+    <li>Role-based access (claims, firm, admin).</li>
+    <li>Optional multi-factor authentication.</li>
+    <li>Single sign-on (SSO) available for enterprise customers.</li>
+    <li>Activity logging for key actions.</li>
+  </ul>
+
+  <h2>AI Features (Sentinel)</h2>
+  <p>When you use AI-assisted features, content is sent to our AI provider (Anthropic) only to generate the requested result. Customer Data is not used to train AI models. AI output is a decision-support aid and must be reviewed by a qualified person.</p>
+
+  <h2>Sub-processors</h2>
+  <p>Current sub-processors include Render (hosting), Anthropic (AI), an email delivery provider, and Vercel (website hosting). A current list is available to customers on request.</p>
+
+  <h2>Incident Response</h2>
+  <p>If a security incident affects Customer Data, we will notify the affected customer as required by law and our agreements.</p>
+
+  <h2>Data Location & Retention</h2>
+  <p>Data is processed and stored in the United States. After account termination, customers may export data for 30 days; we then delete it from active systems (backups follow a rolling schedule).</p>
+
+  <div class="card">
+    <strong>Security questionnaires & reports</strong><br/>
+    Contact <a href="mailto:legal@cclosed.com">legal@cclosed.com</a> for security questionnaires, a Data Processing Agreement, or additional documentation.
+  </div>
+
+  <div class="footer">
+    <p><a href="/legal/privacy-policy.html">Privacy Policy</a> · <a href="/legal/terms-of-service.html">Terms of Service</a> · <a href="/status.html">Status</a></p>
+    <p>Last updated: December 22, 2026</p>
+  </div>
+</div>
+</body>
+</html>
