@@ -2439,6 +2439,27 @@ app.post('/api/admin/organizations/:id/suspend', requirePlatformAdmin, async (re
   res.json({ suspended: true, organization: result.rows[0] });
 });
 
+// Bulk suspend / reactivate for many organizations at once.
+// Only moves orgs between active and suspended (never touches
+// pending_activation, which needs the first-time activation flow),
+// and never changes your own organization.
+app.post('/api/admin/organizations/bulk-status', requirePlatformAdmin, async (req, res) => {
+  const { ids, status } = req.body || {};
+  if (!['suspended', 'active'].includes(status)) return res.status(400).json({ error: 'status must be suspended or active' });
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > 200) return res.status(400).json({ error: 'Pick between 1 and 200 organizations' });
+  const clean = [...new Set(ids.map(String))].filter(id => id !== String(req.orgId));
+  if (clean.length === 0) return res.status(400).json({ error: 'Nothing to change (your own organization is excluded)' });
+  const fromStatus = status === 'suspended' ? 'active' : 'suspended';
+  const result = await q(
+    `UPDATE organizations SET access_status = $2 WHERE id::text = ANY($1::text[]) AND access_status = $3 RETURNING id, name`,
+    [clean, status, fromStatus]
+  );
+  for (const o of result.rows) {
+    await audit(o.id, req.user.sub, status === 'suspended' ? 'admin.organization_suspended' : 'admin.organization_activated', 'organization', o.id, { by: req.user.email, bulk: true }, req.ip);
+  }
+  res.json({ updated: result.rows.length, status, organizations: result.rows });
+});
+
 app.post('/api/admin/organizations/:id/activate', requirePlatformAdmin, async (req, res) => {
   const result = await q(`UPDATE organizations SET access_status = 'active' WHERE id = $1 RETURNING id, name`, [req.params.id]);
   if (!result.rows[0]) return res.status(404).json({ error: 'Organization not found' });
@@ -3549,6 +3570,108 @@ app.post('/api/support/report', async (req, res) => {
 });
 
 // Draft status letter for one matter. A draft for a person to review; nothing is sent.
+/* ── Closing-check history and dashboard trends ───────────────────
+   Closing checks are computed in the browser, so the browser reports
+   each matter's current list. The server keeps the last list and records
+   an event whenever an issue opens or is resolved. Dashboard snapshots
+   save the headline numbers once per day for the trend view. */
+let depthReady = false;
+async function ensureDepthTables() {
+  try {
+    await pool.query(`CREATE TABLE IF NOT EXISTS closing_flag_state (
+      org_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+      case_id UUID NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
+      flags JSONB NOT NULL DEFAULT '[]'::jsonb,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (org_id, case_id))`);
+    await pool.query(`CREATE TABLE IF NOT EXISTS closing_flag_events (
+      id BIGSERIAL PRIMARY KEY,
+      org_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+      case_id UUID NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
+      event TEXT NOT NULL, severity TEXT, issue TEXT NOT NULL, fix TEXT,
+      user_id UUID, at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+    await pool.query(`CREATE TABLE IF NOT EXISTS dashboard_snapshots (
+      org_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+      snap_date DATE NOT NULL,
+      metrics JSONB NOT NULL DEFAULT '{}'::jsonb,
+      taken_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (org_id, snap_date))`);
+    for (const t of ['closing_flag_state', 'closing_flag_events', 'dashboard_snapshots']) {
+      await pool.query(`ALTER TABLE ${t} ENABLE ROW LEVEL SECURITY`);
+      await pool.query(`ALTER TABLE ${t} FORCE ROW LEVEL SECURITY`);
+      await pool.query(`DO $$ BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = '${t}' AND policyname = '${t}_tenant_isolation') THEN
+          CREATE POLICY ${t}_tenant_isolation ON ${t} USING (org_id = current_setting('app.current_org_id', true)::uuid);
+        END IF; END $$`);
+    }
+    depthReady = true;
+  } catch (e) {
+    console.error('Closing history and trend tables could not be created automatically (run the closing-history block in schema.sql):', e.message);
+  }
+}
+function depthGuard(req, res, next) {
+  if (depthReady) return next();
+  ensureDepthTables().then(() => depthReady ? next() : res.status(503).json({ error: 'Closing history is not set up on this server yet. Run the closing-history block from schema.sql once, then try again.' }));
+}
+// Numbers, currency and commas are ignored, so "exceeds by $5,000" and
+// "exceeds by $7,500" are treated as the same open issue.
+const flagKey = (text) => String(text || '').replace(/[$\d,.]+/g, '#');
+
+app.post('/api/cases/:id/closing-flags', depthGuard, async (req, res) => {
+  const found = await scopedCaseQuery(req, ' AND id = $2', [req.params.id]);
+  if (!found.rows[0]) return res.status(404).json({ error: 'Case not found' });
+  const incoming = (Array.isArray(req.body?.flags) ? req.body.flags : []).slice(0, 100)
+    .map(f => ({ severity: f && f.sev === 'high' ? 'high' : 'medium', issue: String(f?.msg || '').slice(0, 500), fix: String(f?.fix || '').slice(0, 500) }))
+    .filter(f => f.issue);
+  const prev = await req.db.query('SELECT flags FROM closing_flag_state WHERE org_id = $1 AND case_id = $2', [req.orgId, req.params.id]);
+  const before = prev.rows[0] ? prev.rows[0].flags || [] : [];
+  const nowMap = new Map(incoming.map(f => [flagKey(f.issue), f]));
+  const beforeMap = new Map(before.map(f => [flagKey(f.issue), f]));
+  const baseline = !prev.rows[0]; // first save for this matter: record the starting list, no events
+  const opened = [...nowMap].filter(([k]) => !beforeMap.has(k)).map(([, f]) => f);
+  const resolved = [...beforeMap].filter(([k]) => !nowMap.has(k)).map(([, f]) => f);
+  for (const f of (baseline ? [] : opened)) {
+    await req.db.query(`INSERT INTO closing_flag_events (org_id, case_id, event, severity, issue, fix, user_id) VALUES ($1,$2,'opened',$3,$4,$5,$6)`,
+      [req.orgId, req.params.id, f.severity, f.issue, f.fix, req.user?.sub || null]);
+  }
+  for (const f of (baseline ? [] : resolved)) {
+    await req.db.query(`INSERT INTO closing_flag_events (org_id, case_id, event, severity, issue, fix, user_id) VALUES ($1,$2,'resolved',$3,$4,NULL,$5)`,
+      [req.orgId, req.params.id, f.severity, f.issue, req.user?.sub || null]);
+  }
+  await req.db.query(`INSERT INTO closing_flag_state (org_id, case_id, flags, updated_at) VALUES ($1,$2,$3::jsonb,now())
+    ON CONFLICT (org_id, case_id) DO UPDATE SET flags = EXCLUDED.flags, updated_at = now()`,
+    [req.orgId, req.params.id, JSON.stringify(incoming)]);
+  res.json({ opened: baseline ? 0 : opened.length, resolved: baseline ? 0 : resolved.length, baseline });
+});
+
+app.get('/api/cases/:id/closing-history', depthGuard, async (req, res) => {
+  const found = await scopedCaseQuery(req, ' AND id = $2', [req.params.id]);
+  if (!found.rows[0]) return res.status(404).json({ error: 'Case not found' });
+  const r = await req.db.query(`SELECT event, severity, issue, fix, at FROM closing_flag_events
+    WHERE org_id = $1 AND case_id = $2 ORDER BY at DESC, id DESC LIMIT 100`, [req.orgId, req.params.id]);
+  res.json({ events: r.rows });
+});
+
+app.post('/api/dashboard/snapshot', depthGuard, requireOrgRole('admin'), async (req, res) => {
+  const m = await req.db.query(`SELECT
+      COUNT(*) FILTER (WHERE status <> 'Closed') AS open_count,
+      COALESCE(SUM(reserve_amount) FILTER (WHERE status <> 'Closed'), 0) AS open_reserves,
+      COUNT(*) FILTER (WHERE status = 'Closing') AS in_closing,
+      COUNT(*) FILTER (WHERE status <> 'Closed' AND filed_date IS NOT NULL AND filed_date <= CURRENT_DATE - 365) AS open_12_months
+    FROM cases WHERE org_id = $1`, [req.orgId]);
+  const row = m.rows[0];
+  const metrics = { openCount: Number(row.open_count), openReserves: Number(row.open_reserves), inClosing: Number(row.in_closing), open12Months: Number(row.open_12_months) };
+  await req.db.query(`INSERT INTO dashboard_snapshots (org_id, snap_date, metrics, taken_at) VALUES ($1, CURRENT_DATE, $2::jsonb, now())
+    ON CONFLICT (org_id, snap_date) DO UPDATE SET metrics = EXCLUDED.metrics, taken_at = now()`, [req.orgId, JSON.stringify(metrics)]);
+  res.json({ snapshot: metrics });
+});
+
+app.get('/api/dashboard/trend', depthGuard, requireOrgRole('admin'), async (req, res) => {
+  const r = await req.db.query(`SELECT to_char(snap_date, 'YYYY-MM-DD') AS date, metrics FROM dashboard_snapshots
+    WHERE org_id = $1 AND snap_date >= CURRENT_DATE - 84 ORDER BY snap_date`, [req.orgId]);
+  res.json({ points: r.rows });
+});
+
 app.get('/api/cases/:id/status-letter', async (req, res) => {
   const r = await req.db.query('SELECT * FROM cases WHERE id = $1 AND org_id = $2', [req.params.id, req.orgId]);
   const row = r.rows[0];
