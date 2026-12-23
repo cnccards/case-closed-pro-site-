@@ -11691,6 +11691,50 @@ function savedReportsListV(){
 }
 
 /* Report data builders */
+const REPORT_CALC = {
+ "r1": "Matters flagged as catastrophe-related. Shows the open reserve.",
+ "r2": "Matters flagged as AOB. Demand and settlement come from the exposure record.",
+ "r3": "Open matters (not Closed) that are 365 or more days past their open date. Longest first.",
+ "r4": "Open matters that are 730 or more days past their open date.",
+ "r5": "Matters with a budget or billed amount. Variance is budget minus billed. Burn is billed divided by budget.",
+ "r6": "Matters with a demand or offer on record. Gap is demand minus last offer.",
+ "r7": "Matters with a mediation date entered.",
+ "r8": "Matters with a trial date entered. Exposure is the likely exposure, or the matter value if none is entered.",
+ "r9": "Billed divided by reserve. Over 70% is AT RISK, 51 to 70% is MONITOR, and 50% or less is HEALTHY. Covers all matters.",
+ "r10": "Matters with a statute of limitations date. Days are counted from today.",
+ "r11": "All matters grouped by carrier. Reserves are added up and CCI is averaged.",
+ "r12": "Matters with status Closed. The Closed column shows the deadline field, not a recorded close date.",
+ "r13": "Matters with status or stage of Discovery, with the discovery close date.",
+ "r14": "Matters with any expert listed or an expert close date.",
+ "r15": "Matters with exposure above $1 million. Highest first.",
+ "r16": "Matters marked as potential trial candidates.",
+ "r17": "Matters grouped by opposing counsel firm, with average exposure per matter. Matters with no firm recorded are left out.",
+ "r18": "Matters with time or expense entries. Hours come from time entries and expenses from expense entries.",
+ "r19": "The 50 most recent updates across all matters, newest first.",
+ "r20": "All matters that are not Closed.",
+ "r21": "Matters in Closing status or with a disposition type. Readiness and blockers come from the closing checks. Open liens are liens not Resolved or Waived.",
+ "r22": "Open matters with exposure above $10 million. Highest first. Probability defaults to Reasonably Possible if none is recorded.",
+ "r23": "Open matters grouped by probability of loss, with exposure added up for each group.",
+ "r24": "Each attorney’s scorecard, sorted by total billed.",
+ "r25": "Total billed and matter count for each matter type.",
+ "r26": "Matters billed on a fee type other than Hourly. Shows billed and budget. Savings are not calculated.",
+ "r27": "The 12 months ending with the latest filing date. Inflow counts filings by month. Outflow counts closed matters by deadline month, which is an approximation.",
+ "r28": "Average days open for closed matters, grouped by matter type.",
+ "r29": "Matters grouped by recorded root cause. Matters with no cause recorded are counted as Other.",
+ "r30": "Regulatory and compliance incidents from the incident register.",
+ "r31": "Matters with a settlement amount. % of reserve is settlement divided by reserve.",
+ "r32": "AOB matters that are closed, have a settlement, or have a disposition date.",
+ "r33": "Matters with a first notice of loss or representation date, and the days between them.",
+ "r34": "Open matters in Closing stage with no activity for 180 or more days.",
+ "r35": "Open matters grouped by defense firm and firm matter number.",
+ "r36": "Matters grouped by state, county, and court.",
+ "r37": "Matters closed in the previous calendar month, by disposition date.",
+ "r38": "Updates dated yesterday.",
+ "r39": "Carriers with billing. Outstanding is billed minus paid. Largest outstanding first.",
+ "r40": "Each matter’s timeline from loss to filing, with day counts and flags.",
+ "r41": "Average days between claim milestones, grouped by area. The first row is the baseline for all matters.",
+ "w1": "Open workers’ comp claims, with flags from the comp checks."
+};
 function buildReportData(rptId){
   const tmpl = REPORT_TEMPLATES.find(r => r.id === rptId);
   if (!tmpl) return {rows:[], cols:[]};
@@ -12027,7 +12071,7 @@ function reportPreviewModal(){
   h += '<div class="serif" style="font-size:18px;font-weight:700;color:var(--ink);">'+esc(tmpl.name)+'</div>';
   const genTime = snap ? '' : ' at ' + new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
   h += '<div style="font-size:11px;color:var(--muted);margin-top:3px;">'+rows.length+' rows · Generated '+esc(generatedDate)+genTime+'</div>';
-  h += '<div style="font-size:11.5px;color:var(--ink);margin-top:5px;max-width:720px;">'+esc(tmpl.desc||'')+'. Figures are calculated from the matter records in this account when the report is run. Saved reports keep the figures from the date they were generated.</div></div>';
+  h += '<div style="font-size:11.5px;color:var(--ink);margin-top:5px;max-width:720px;">'+esc(tmpl.desc||'')+'. '+esc(REPORT_CALC[tmpl.id]||'')+' Figures are calculated from the matter records in this account when the report is run. Saved reports keep the figures from the date they were generated.</div></div>';
   h += '<button class="x" onclick="st({showReportPreview:false})">×</button></div>';
   h += '<div class="modal-b">';
   if (S.aiLoad) {
