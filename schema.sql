@@ -645,3 +645,36 @@ DO $$ BEGIN
       USING (EXISTS (SELECT 1 FROM case_access ca WHERE ca.case_id = case_documents.case_id AND ca.firm_org_id = current_setting('app.current_org_id', true)::uuid));
   END IF;
 END $$;
+
+-- ---------------------------------------------------------------
+-- Closing-check history and dashboard trend snapshots.
+-- The server creates these at startup. If the log says it could not,
+-- run this block once in the Neon SQL Editor.
+-- ---------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS closing_flag_state (
+  org_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  case_id UUID NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
+  flags JSONB NOT NULL DEFAULT '[]'::jsonb,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (org_id, case_id));
+CREATE TABLE IF NOT EXISTS closing_flag_events (
+  id BIGSERIAL PRIMARY KEY,
+  org_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  case_id UUID NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
+  event TEXT NOT NULL, severity TEXT, issue TEXT NOT NULL, fix TEXT,
+  user_id UUID, at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS dashboard_snapshots (
+  org_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  snap_date DATE NOT NULL,
+  metrics JSONB NOT NULL DEFAULT '{}'::jsonb,
+  taken_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (org_id, snap_date));
+ALTER TABLE closing_flag_state ENABLE ROW LEVEL SECURITY;
+ALTER TABLE closing_flag_state FORCE ROW LEVEL SECURITY;
+ALTER TABLE closing_flag_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE closing_flag_events FORCE ROW LEVEL SECURITY;
+ALTER TABLE dashboard_snapshots ENABLE ROW LEVEL SECURITY;
+ALTER TABLE dashboard_snapshots FORCE ROW LEVEL SECURITY;
+CREATE POLICY closing_flag_state_tenant_isolation ON closing_flag_state USING (org_id = current_setting('app.current_org_id', true)::uuid);
+CREATE POLICY closing_flag_events_tenant_isolation ON closing_flag_events USING (org_id = current_setting('app.current_org_id', true)::uuid);
+CREATE POLICY dashboard_snapshots_tenant_isolation ON dashboard_snapshots USING (org_id = current_setting('app.current_org_id', true)::uuid);
