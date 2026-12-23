@@ -11531,6 +11531,62 @@ function trendSparkline(trend, color, w, hgt){
   return h;
 }
 
+/* Real-data scorecard detail: counted from this attorney's matter records only. */
+function attorneyRealV(a){
+  const today = td();
+  const aCases = CASES.filter(c => c.attorney === a);
+  const open = aCases.filter(c => c.status !== 'Closed');
+  const billed = aCases.reduce((s,c) => s + ((c.billing && c.billing.totalBilled) || 0), 0);
+  const paid = aCases.reduce((s,c) => s + ((c.billing && c.billing.totalPaid) || 0), 0);
+  const realization = billed > 0 ? Math.round(paid / billed * 100) : null;
+  const overBudget = aCases.filter(c => c.billing && c.billing.budget > 0 && c.billing.totalBilled > c.billing.budget);
+  const overdueTasks = aCases.flatMap(c => (c.tasks || []).filter(t => !t.done && t.due && t.due < today).map(t => ({c, t})));
+  const demands = aCases.flatMap(c => demandsOf(c).filter(Boolean).map(d => ({c, d})));
+  const answered = demands.filter(x => x.d.status !== 'open');
+  const onTime = answered.filter(x => x.d.respondedDate && demandEff(x.d) && x.d.respondedDate <= demandEff(x.d));
+  const pastNoReply = demands.filter(x => x.d.status === 'open' && demandEff(x.d) && demandEff(x.d) < today);
+
+  let h = '<div class="card" style="margin-bottom:16px;"><div class="sh"><span>Real record (counted from matter data)</span></div>';
+  h += '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">';
+  const tile = (l, v, sub) => '<div style="flex:1 1 130px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;"><div style="font-size:11px;color:var(--muted);">'+l+'</div><div style="font-size:20px;font-weight:800;">'+v+'</div>'+(sub?'<div style="font-size:10.5px;color:var(--dim);">'+sub+'</div>':'')+'</div>';
+  h += tile('Open matters', open.length, aCases.length+' total');
+  h += tile('Billed', fM(billed), 'paid '+fM(paid));
+  h += tile('Collected', realization==null?'—':realization+'%', 'paid as share of billed');
+  h += tile('Over budget', overBudget.length, 'billed more than budget');
+  h += tile('Overdue tasks', overdueTasks.length, 'open past due date');
+  h += tile('Demands on time', answered.length ? onTime.length+' of '+answered.length : '—', pastNoReply.length ? pastNoReply.length+' past deadline, no reply' : 'none past deadline');
+  h += '</div>';
+
+  h += '<div style="font-size:12px;font-weight:700;margin:4px 0 6px;">Matters (longest open first)</div>';
+  h += '<div style="overflow-x:auto;"><table><thead><tr><th>Matter</th><th>Client</th><th>Status</th><th>Days open</th><th>Reserve</th><th>Billed / budget</th><th>Demands</th><th>Overdue tasks</th></tr></thead><tbody>';
+  aCases.slice().sort((x,y) => daysOpen(y) - daysOpen(x)).forEach(c => {
+    const bud = (c.billing && c.billing.budget) || 0, bil = (c.billing && c.billing.totalBilled) || 0;
+    const over = bud > 0 && bil > bud;
+    const ds = demandsOf(c).filter(Boolean);
+    const dOpen = ds.filter(d => d.status === 'open').length;
+    const ot = (c.tasks || []).filter(t => !t.done && t.due && t.due < today).length;
+    h += '<tr class="row-link" onclick="stCase(\''+esc(c.id)+'\',\'overview\')" style="cursor:pointer;"><td>'+esc(c.matterNo||c.id)+'</td><td>'+esc(c.client)+'</td><td>'+esc(c.status)+'</td><td>'+daysOpen(c)+'</td><td>'+fM((c.insurance&&c.insurance.reserveAmount)||0)+'</td>'
+      + '<td style="color:'+(over?'var(--red)':'inherit')+';font-weight:'+(over?700:400)+';">'+fM(bil)+(bud?' / '+fM(bud):'')+'</td>'
+      + '<td>'+(ds.length ? ds.length+' ('+dOpen+' open)' : '—')+'</td><td>'+(ot||'—')+'</td></tr>';
+  });
+  h += '</tbody></table></div>';
+
+  if (demands.length) {
+    h += '<div style="font-size:12px;font-weight:700;margin:14px 0 6px;">Demand record</div>';
+    h += '<div style="overflow-x:auto;"><table><thead><tr><th>Matter</th><th>Deadline</th><th>Responded</th><th>Result</th></tr></thead><tbody>';
+    demands.sort((x,y) => String(demandEff(x.d)).localeCompare(String(demandEff(y.d)))).forEach(x => {
+      const dl = demandEff(x.d) || '—';
+      let res, col;
+      if (x.d.status !== 'open') { const ok = x.d.respondedDate && demandEff(x.d) && x.d.respondedDate <= demandEff(x.d); res = ok ? 'Answered on time' : 'Answered late'; col = ok ? 'var(--green)' : 'var(--red)'; }
+      else if (demandEff(x.d) && demandEff(x.d) < today) { res = 'Open, past deadline'; col = 'var(--red)'; }
+      else { res = 'Open'; col = 'var(--muted)'; }
+      h += '<tr><td>'+esc(x.c.matterNo||x.c.id)+'</td><td>'+esc(dl)+'</td><td>'+esc(x.d.respondedDate||'—')+'</td><td style="color:'+col+';font-weight:700;">'+res+'</td></tr>';
+    });
+    h += '</tbody></table></div>';
+  }
+  return h + '</div>';
+}
+
 function attorneyDetailV(a){
   const sc = attorneyScorecard(a);
   const fa = firmAverages();
@@ -11557,11 +11613,13 @@ function attorneyDetailV(a){
   h += '<div class="section-band">📈 Performance Tracking</div>';
   h += '<div class="grid-3">';
 
-  h += '<div class="card"><div class="sh"><span>12-Month LES Trend</span></div>';
+  h += attorneyRealV(a);
+  h += '<div style="font-size:11.5px;color:var(--muted);margin:6px 0 10px;line-height:1.6;">The sections below marked <strong>Estimate</strong> use sample or seeded values until live data is connected. Do not quote them as results.</div>';
+  h += '<div class="card"><div class="sh"><span>12-Month LES Trend</span><span style="font-size:10px;font-weight:700;color:#B45309;background:#FEF3C7;padding:2px 6px;border-radius:4px;margin-left:6px;">Estimate</span></div>';
   h += trendSparkline(sc.trend, lesGradeColor(sc.les));
   h += '<div style="display:flex;justify-content:space-between;font-size:10px;color:var(--dim);margin-top:4px;"><span>12 mo. ago: '+sc.trend[0]+'</span><span>Today: '+sc.trend[11]+'</span></div></div>';
 
-  h += '<div class="card"><div class="sh"><span>Case Outcome Distribution</span></div>';
+  h += '<div class="card"><div class="sh"><span>Case Outcome Distribution</span><span style="font-size:10px;font-weight:700;color:#B45309;background:#FEF3C7;padding:2px 6px;border-radius:4px;margin-left:6px;">Estimate</span></div>';
   h += '<div style="display:flex;height:24px;border-radius:6px;overflow:hidden;margin:10px 0;">';
   h += '<div style="width:'+sc.winPct+'%;background:var(--green);" title="Win '+sc.winPct+'%"></div>';
   h += '<div style="width:'+sc.settlePct+'%;background:var(--pri2);" title="Settle '+sc.settlePct+'%"></div>';
@@ -11636,13 +11694,13 @@ function attorneyDetailV(a){
   h += '<div class="section-band">🤝 Relationships</div>';
   h += '<div class="grid-3">';
 
-  h += '<div class="card"><div class="sh"><span>Preferred By Adjusters</span></div>';
+  h += '<div class="card"><div class="sh"><span>Preferred By Adjusters</span><span style="font-size:10px;font-weight:700;color:#B45309;background:#FEF3C7;padding:2px 6px;border-radius:4px;margin-left:6px;">Estimate</span></div>';
   sc.preferredAdjusters.forEach((adj,i) => {
     h += '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--surf2);font-size:12px;"><span>'+(i+1)+'. '+esc(adj.name)+'</span><span class="tag">'+adj.requests+' requests</span></div>';
   });
   h += '</div>';
 
-  h += '<div class="card"><div class="sh"><span>Adjuster Satisfaction</span></div>';
+  h += '<div class="card"><div class="sh"><span>Adjuster Satisfaction</span><span style="font-size:10px;font-weight:700;color:#B45309;background:#FEF3C7;padding:2px 6px;border-radius:4px;margin-left:6px;">Estimate</span></div>';
   h += '<div class="serif" style="font-size:32px;font-weight:700;color:var(--gold);">⭐ '+sc.adjusterSat+'</div>';
   h += '<div style="font-size:11px;color:var(--muted);">out of 5, from claims feedback</div></div>';
 
@@ -11677,7 +11735,7 @@ function attorneyDetailV(a){
 
   // Partner rating + methodology
   h += '<div class="card">';
-  h += '<div class="sh"><span>Partner Rating (Manual Input)</span></div>';
+  h += '<div class="sh"><span>Partner Rating (Manual Input)</span><span style="font-size:10px;font-weight:700;color:#B45309;background:#FEF3C7;padding:2px 6px;border-radius:4px;margin-left:6px;">Estimate</span></div>';
   h += '<div style="display:flex;gap:8px;align-items:center;"><input type="number" min="0" max="100" value="'+sc.partnerRating+'" style="width:100px;padding:8px;border:1px solid var(--line);border-radius:6px;font-size:13px;" id="r-'+a.replace(/ /g,'_')+'"/>';
   h += '<button class="btn btn-out" onclick="setRating(\''+a+'\')">Save</button></div>';
   h += '<div style="font-size:10px;color:var(--dim);margin-top:14px;line-height:1.6;">LES formula: throughput 15% · adjuster satisfaction 20% · CCI avg 20% · reserve accuracy 15% · cycle time 15% · partner rating 15%. Matter mix, billing totals, and reserve accuracy are computed from real case data where available; adjuster relationships, mentor pairing, and 12-month history are seeded placeholders (stable per attorney, not yet backed by tracked records).</div>';
