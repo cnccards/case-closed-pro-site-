@@ -1344,21 +1344,21 @@ function closingChecklist(c){
 function closingFlags(c){
   const cl = c.closing || {};
   const flags = [];
-  const add = (sev, msg) => flags.push({sev, msg});
+  const add = (sev, msg, fix) => flags.push({sev, msg, fix});
   const settled = ['Settlement','Voluntary Dismissal','Arbitration Award'].includes(cl.dispositionType);
   const paid = Number(cl.finalIndemnityPaid) || 0;
   const settleAmt = Number((c.exposure || {}).settlementAmount) || 0;
   const ar = authorityRemaining(c);
   const openLiens = (c.liens || []).filter(l => l.status !== 'Resolved' && l.status !== 'Waived').length;
-  if (settled && !ar.hasGrant) add('high', 'Settlement recorded with no approved authority.');
-  if (paid && ar.hasGrant && paid > ar.granted) add('high', 'Final payment exceeds the approved authority by ' + fM(paid - ar.granted) + '.');
-  if (paid && settleAmt && Math.abs(paid - settleAmt) > 0.5) add('medium', 'Final payment (' + fM(paid) + ') differs from the settlement amount on the matter (' + fM(settleAmt) + ').');
-  if ((c.liens || []).some(l => l.status === 'Resolved' && !(Number(l.amountResolved) > 0))) add('medium', 'A lien is marked Resolved with no resolved amount recorded.');
-  if (cl.dispositionType && openLiens) add('high', openLiens + ' lien(s) still open after disposition.');
-  if (cl.finalInvoiceSubmitted && cl.releaseStatus !== 'Executed') add('high', 'Final invoice submitted before the release was executed.');
-  if (cl.dismissalStatus === 'Filed' && cl.releaseStatus !== 'Executed') add('high', 'Dismissal filed before the release was executed.');
-  if (settled && paid > 0 && !(cl.payee && cl.payee.w9OnFile)) add('medium', 'Payment recorded but no W-9 on file for the payee.');
-  if (cl.excessCarrierApplicable === 'Yes' && cl.dispositionType && cl.excessCarrierNotified !== 'Notified') add('high', 'Excess carrier applies but has not been notified.');
+  if (settled && !ar.hasGrant) add('high', 'Settlement recorded with no approved authority.', 'Record the authority approval for this amount, or correct the disposition if the case did not settle.');
+  if (paid && ar.hasGrant && paid > ar.granted) add('high', 'Final payment exceeds the approved authority by ' + fM(paid - ar.granted) + '.', 'Request additional authority before paying, or correct the payment amount.');
+  if (paid && settleAmt && Math.abs(paid - settleAmt) > 0.5) add('medium', 'Final payment (' + fM(paid) + ') differs from the settlement amount on the matter (' + fM(settleAmt) + ').', 'Match the payment to the settlement amount, or note in the file why they differ (for example, fees or a partial payment).');
+  if ((c.liens || []).some(l => l.status === 'Resolved' && !(Number(l.amountResolved) > 0))) add('medium', 'A lien is marked Resolved with no resolved amount recorded.', 'Enter the amount paid on the lien, or change its status if it is still open or was waived.');
+  if (cl.dispositionType && openLiens) add('high', openLiens + ' lien(s) still open after disposition.', 'Resolve or waive each open lien, and record the lien release, before closing.');
+  if (cl.finalInvoiceSubmitted && cl.releaseStatus !== 'Executed') add('high', 'Final invoice submitted before the release was executed.', 'Hold the final invoice until the release is executed.');
+  if (cl.dismissalStatus === 'Filed' && cl.releaseStatus !== 'Executed') add('high', 'Dismissal filed before the release was executed.', 'Get the release executed before the dismissal is filed, or confirm the release terms with counsel.');
+  if (settled && paid > 0 && !(cl.payee && cl.payee.w9OnFile)) add('medium', 'Payment recorded but no W-9 on file for the payee.', 'Upload the payee\'s W-9 before the payment is issued.');
+  if (cl.excessCarrierApplicable === 'Yes' && cl.dispositionType && cl.excessCarrierNotified !== 'Notified') add('high', 'Excess carrier applies but has not been notified.', 'Send written notice to the excess carrier, and record the date it was notified.');
   return flags;
 }
 /* Documents that belong in the closing package (titles and types only; files are not bundled yet) */
@@ -5308,6 +5308,7 @@ function welcomeV(){
     h += '<p style="font-size:13.5px;color:var(--muted);line-height:1.7;max-width:460px;margin:0 auto 26px;">Matters your carrier clients assign you will appear in My Cases automatically. Nothing to import — no cost to your firm, ever.</p>';
     h += '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">';
     h += '<button class="btn btn-pri" style="padding:12px 22px;" onclick="st({showWelcome:false,role:\'attorney\'})">Go to My Matters</button>';
+    h += '<button class="btn btn-out" style="padding:12px 22px;" onclick="tourStart()">Take the Tour</button>';
     h += '</div>';
   }
   h += '</div></div>';
@@ -8567,6 +8568,15 @@ function drillDownV() {
   h += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;border-bottom:1px solid var(--line);padding-bottom:15px;">';
   h += '<div>';
   h += '<div class="sh">📊 ' + label + '</div>';
+  const DRILL_DEFS = {
+    open: 'Open = every matter whose status is not Closed.',
+    total: 'Total = every matter in this account, open or closed.',
+    mediation: 'Mediation = open matters with a mediation date in the next 90 days.',
+    trial: 'Trial = open matters with a trial date in the next 90 days.',
+    reserves: 'Reserves = the carrier reserve amounts on the matters listed.',
+    cci: 'CCI = the case-cost index score for each matter, averaged across the list.'
+  };
+  if (DRILL_DEFS[type]) h += '<div style="font-size:11.5px;color:var(--muted);margin:-4px 0 12px;">' + DRILL_DEFS[type] + ' Counts update as matters change.</div>';
   h += '<div style="font-size:12px;color:var(--muted);margin-top:4px;">'+filteredCases.length+' case'+(filteredCases.length!==1?'s':'')+' matching this filter</div>';
   h += '</div>';
   h += '<button onclick="st({showDrill:false, drillType:null, drillLabel:null, drillValue:null, drillReturn:null})" class="btn btn-out">← Back to Dashboard</button>';
@@ -12015,7 +12025,9 @@ function reportPreviewModal(){
   h += '<div class="modal-h">';
   h += '<div><div style="display:flex;align-items:center;gap:9px;margin-bottom:4px;"><span style="font-size:18px;color:'+tmpl.color+';">'+tmpl.icon+'</span><span class="tag" style="background:'+tmpl.color+'18;color:'+tmpl.color+';">'+tmpl.cat+'</span>'+(snap?'<span class="tag" style="background:#EEF1F7;color:var(--pri2);">Saved</span>':'')+'</div>';
   h += '<div class="serif" style="font-size:18px;font-weight:700;color:var(--ink);">'+esc(tmpl.name)+'</div>';
-  h += '<div style="font-size:11px;color:var(--muted);margin-top:3px;">'+rows.length+' rows · Generated '+esc(generatedDate)+'</div></div>';
+  const genTime = snap ? '' : ' at ' + new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+  h += '<div style="font-size:11px;color:var(--muted);margin-top:3px;">'+rows.length+' rows · Generated '+esc(generatedDate)+genTime+'</div>';
+  h += '<div style="font-size:11.5px;color:var(--ink);margin-top:5px;max-width:720px;">'+esc(tmpl.desc||'')+'. Figures are calculated from the matter records in this account when the report is run. Saved reports keep the figures from the date they were generated.</div></div>';
   h += '<button class="x" onclick="st({showReportPreview:false})">×</button></div>';
   h += '<div class="modal-b">';
   if (S.aiLoad) {
@@ -13984,17 +13996,24 @@ function adminPanelV(){
   h += '<input type="text" placeholder="Search organizations by name…" value="'+escAttr(S.orgSearchQuery||'')+'" oninput="st({orgSearchQuery:this.value})" style="flex:1;max-width:360px;">';
   h += '<button class="btn btn-ghost" style="font-size:11px;" onclick="exportOrgsCSV()">⬇ Export CSV</button>';
   h += '</div>';
+  if ((S.bulkSel||[]).length) {
+    h += '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;font-size:12.5px;"><strong>'+S.bulkSel.length+' selected</strong>'+
+      '<button class="btn btn-ghost" style="font-size:11px;color:var(--red);" onclick="bulkApply(\'suspended\')">Suspend selected</button>'+
+      '<button class="btn btn-ghost" style="font-size:11px;color:var(--green);" onclick="bulkApply(\'active\')">Reactivate selected</button>'+
+      '<button class="btn btn-ghost" style="font-size:11px;" onclick="st({bulkSel:[]})">Clear</button></div>';
+  }
   if (allOrgs.length === 0) {
     h += '<div style="padding:24px;text-align:center;color:var(--muted);font-size:12.5px;">No organizations yet — click "Create New Customer" to provision the first one.</div>';
   } else if (orgs.length === 0) {
     h += '<div style="padding:24px;text-align:center;color:var(--muted);font-size:12.5px;">No organizations match "'+esc(S.orgSearchQuery)+'".</div>';
   } else {
     h += '<div style="overflow-x:auto;"><table>';
-    h += '<thead><tr><th>Organization</th><th>Type</th><th>Plan</th><th>Matters</th><th>Users</th><th>Status</th><th>Created</th><th></th></tr></thead><tbody>';
+    h += '<thead><tr><th style="width:34px;"><input type="checkbox" title="Select all shown" onchange="bulkSelectAll(this.checked,'+escAttr(JSON.stringify(orgs.map(x=>x.id)))+')"></th><th>Organization</th><th>Type</th><th>Plan</th><th>Matters</th><th>Users</th><th>Status</th><th>Created</th><th></th></tr></thead><tbody>';
     orgs.forEach(o => {
       const statusColor = o.accessStatus === 'active' ? 'var(--green)' : o.accessStatus === 'pending_activation' ? 'var(--gold)' : 'var(--red)';
       const statusLabel = o.accessStatus === 'pending_activation' ? 'PENDING ACTIVATION' : o.accessStatus.toUpperCase();
       h += '<tr>';
+      h += '<td><input type="checkbox" '+((S.bulkSel||[]).includes(o.id)?'checked ':'')+'onchange="bulkToggle(\''+o.id+'\',this.checked)"></td>';
       h += '<td style="font-weight:700;">'+esc(o.name)+'</td>';
       h += '<td><span class="tag">'+esc(o.persona==='defense'?'Defense Firm':'Carrier')+'</span></td>';
       h += '<td style="font-size:11px;color:var(--muted);text-transform:capitalize;">'+esc(o.planTier)+'</td>';
@@ -14020,6 +14039,27 @@ function adminPanelV(){
   return h;
 }
 
+function bulkToggle(id, on){
+  const cur = (S.bulkSel || []).filter(x => x !== id);
+  st({ bulkSel: on ? [...cur, id] : cur });
+}
+function bulkSelectAll(on, ids){
+  st({ bulkSel: on ? [...new Set([...(S.bulkSel || []), ...ids])] : [] });
+}
+async function bulkApply(status){
+  const ids = S.bulkSel || [];
+  if (!ids.length) return;
+  const verb = status === 'suspended' ? 'Suspend' : 'Reactivate';
+  if (!confirm(verb + ' ' + ids.length + ' organization(s)? Their users will ' + (status === 'suspended' ? 'be locked out immediately.' : 'regain access.'))) return;
+  try {
+    const r = await apiFetch('/api/admin/organizations/bulk-status', { method:'POST', body: JSON.stringify({ ids, status }) });
+    st({ bulkSel: [] });
+    await fetchAdminOrgs();
+    alert(verb + 'd ' + r.updated + ' organization(s).' + (r.updated < ids.length ? ' Some were skipped (already in that state, pending, or your own org).' : ''));
+  } catch (e) {
+    alert('Bulk action failed: ' + e.message);
+  }
+}
 async function suspendOrg(id, name){
   if (!confirm('Suspend access for "'+name+'"? Every user at this organization will be locked out immediately until you reactivate it.')) return;
   try {
@@ -16106,10 +16146,10 @@ function tabClosing(c){
   if (flagsNow.length === 0) {
     h += '<div class="alert-good" style="margin-bottom:10px;">No inconsistencies found in the closing record.</div>';
   } else {
-    h += '<table><thead><tr><th>Severity</th><th>Issue</th></tr></thead><tbody>';
+    h += '<table><thead><tr><th>Severity</th><th>Issue</th><th>What to do</th></tr></thead><tbody>';
     flagsNow.forEach(f => {
       const col = f.sev === 'high' ? 'var(--red)' : 'var(--gold)';
-      h += '<tr><td><span class="tag" style="background:'+col+'18;color:'+col+';font-weight:700;">'+(f.sev==='high'?'High':'Medium')+'</span></td><td style="font-size:11.5px;">'+esc(f.msg)+'</td></tr>';
+      h += '<tr><td><span class="tag" style="background:'+col+'18;color:'+col+';font-weight:700;">'+(f.sev==='high'?'High':'Medium')+'</span></td><td style="font-size:11.5px;">'+esc(f.msg)+'</td><td style="font-size:11.5px;">'+esc(f.fix||'')+'</td></tr>';
     });
     h += '</tbody></table>';
   }
