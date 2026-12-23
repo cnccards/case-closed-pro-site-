@@ -6476,6 +6476,87 @@ function tabDemands(c){
   return h + demandDisclaimerV();
 }
 
+
+/* ── Depth pass: Verdict Shield, Executive Shield, TPA, reports, scorecards.
+   Every figure here is counted from the matter records on screen. ── */
+function vsCarrierTableV(rows){
+  if (!rows || !rows.length) return '';
+  const g = {};
+  rows.forEach(r => {
+    const k = (r.c.insurance && r.c.insurance.carrier) || 'No carrier recorded';
+    const o = g[k] = g[k] || {n:0, late:0, crit:0, unacked:0, nearest:null};
+    o.n++; if (r.left < 0) o.late++; if (r.left >= 0 && r.left <= 3) o.crit++;
+    if (!demandFullyAcked(r.c, r.d)) o.unacked++;
+    if (o.nearest === null || r.left < o.nearest) o.nearest = r.left;
+  });
+  const list = Object.entries(g).sort((a,b) => (b[1].late - a[1].late) || (a[1].nearest - b[1].nearest));
+  let h = '<div class="card" style="padding:14px 16px;margin-bottom:16px;"><div class="sh"><span>Open demands by carrier</span></div>';
+  h += '<div style="overflow-x:auto;"><table><thead><tr><th>Carrier</th><th>Open</th><th>Past deadline</th><th>Due within 3 days</th><th>Not fully acknowledged</th><th>Nearest deadline</th></tr></thead><tbody>';
+  list.forEach(([k,o]) => {
+    h += '<tr><td>'+esc(k)+'</td><td>'+o.n+'</td><td style="color:'+(o.late?'var(--red)':'var(--muted)')+';font-weight:'+(o.late?700:400)+';">'+o.late+'</td><td>'+o.crit+'</td><td>'+o.unacked+'</td><td style="font-size:11.5px;">'+esc(demandWhen(o.nearest))+'</td></tr>';
+  });
+  return h + '</tbody></table></div></div>';
+}
+function execAdjusterV(rows){
+  if (!rows || !rows.length) return '';
+  const g = {};
+  rows.forEach(r => {
+    const k = claimsPrimary(r.c) || 'Not assigned';
+    const o = g[k] = g[k] || {n:0, late:0, unacked:0, nearest:null};
+    o.n++; if (r.left < 0) o.late++; if (!demandFullyAcked(r.c, r.d)) o.unacked++;
+    if (o.nearest === null || r.left < o.nearest) o.nearest = r.left;
+  });
+  const list = Object.entries(g).sort((a,b) => (b[1].late - a[1].late) || (b[1].unacked - a[1].unacked));
+  let h = '<div class="card" style="margin-top:14px;"><div class="sh"><span>Demands by adjuster</span></div>';
+  h += '<div style="overflow-x:auto;"><table><thead><tr><th>Adjuster</th><th>Open demands</th><th>Past deadline</th><th>Not fully acknowledged</th><th>Nearest deadline</th></tr></thead><tbody>';
+  list.forEach(([k,o]) => {
+    h += '<tr><td>'+esc(k)+'</td><td>'+o.n+'</td><td style="color:'+(o.late?'var(--red)':'var(--muted)')+';font-weight:'+(o.late?700:400)+';">'+o.late+'</td><td>'+o.unacked+'</td><td style="font-size:11.5px;">'+esc(demandWhen(o.nearest))+'</td></tr>';
+  });
+  return h + '</tbody></table></div></div>';
+}
+function tpaStaleV(){
+  const now = Date.now(), DAY = 864e5;
+  const quiet = CASES.filter(c => c.status !== 'Closed' && caseLastActivity(c) > 0 && (now - caseLastActivity(c)) / DAY >= 30)
+    .map(c => ({c, days: Math.floor((now - caseLastActivity(c)) / DAY)}));
+  let h = '<div class="card" style="margin-bottom:14px;"><div class="sh"><span>Quiet matters (no activity in 30+ days)</span></div>';
+  if (!quiet.length) return h + '<div style="color:var(--green);font-size:12.5px;font-weight:600;">Every open matter has had activity in the last 30 days.</div></div>';
+  const g = {};
+  quiet.forEach(x => {
+    const ae = aeForCarrier((x.c.insurance && x.c.insurance.carrier) || '') || 'Unassigned';
+    const o = g[ae] = g[ae] || {n:0, oldest:0, reserve:0};
+    o.n++; o.oldest = Math.max(o.oldest, x.days); o.reserve += (x.c.insurance && x.c.insurance.reserveAmount) || 0;
+  });
+  h += '<div style="overflow-x:auto;"><table><thead><tr><th>Account Executive</th><th>Quiet matters</th><th>Longest quiet (days)</th><th>Reserves on quiet matters</th></tr></thead><tbody>';
+  Object.entries(g).sort((a,b) => b[1].n - a[1].n).forEach(([ae,o]) => {
+    h += '<tr><td>'+esc(ae)+'</td><td>'+o.n+'</td><td>'+o.oldest+'</td><td>'+fM(o.reserve)+'</td></tr>';
+  });
+  h += '</tbody></table></div>';
+  h += '<div style="font-size:12px;font-weight:700;margin:12px 0 4px;">Longest quiet first</div>';
+  quiet.sort((a,b) => b.days - a.days).slice(0, 8).forEach(x => {
+    h += '<div class="row-link" onclick="stCase(\''+esc(x.c.id)+'\',\'overview\')" style="padding:7px 0;border-top:1px solid var(--surf3);font-size:12.5px;cursor:pointer;">'
+      + esc(x.c.matterNo || x.c.id)+' · '+esc(x.c.client)+' · '+x.days+' days quiet · '+esc(x.c.attorney||'No attorney')+'</div>';
+  });
+  return h + '</div>';
+}
+function scorecardRealV(){
+  const today = td();
+  let h = '<div class="card" style="margin-top:16px;"><div class="sh"><span>Caseload and demand record (counted from matter records)</span></div>';
+  h += '<div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">These columns are counted directly from each attorney\u2019s matters. Scores above that use seeded estimates are not part of this table.</div>';
+  h += '<div style="overflow-x:auto;"><table><thead><tr><th>Attorney</th><th>Open</th><th>Closed</th><th>Open 12+ months</th><th>Open reserves</th><th>Over budget</th><th>Overdue tasks</th><th>Demands answered on time</th></tr></thead><tbody>';
+  ATTY.forEach(a => {
+    const aCases = CASES.filter(c => c.attorney === a);
+    const open = aCases.filter(c => c.status !== 'Closed');
+    const closed = aCases.filter(c => c.status === 'Closed');
+    const over = aCases.filter(c => c.billing && c.billing.budget > 0 && c.billing.totalBilled > c.billing.budget).length;
+    const overdue = aCases.flatMap(c => c.tasks || []).filter(t => !t.done && t.due && t.due < today).length;
+    const answered = aCases.flatMap(c => demandsOf(c)).filter(d => d && d.status !== 'open');
+    const onTime = answered.filter(d => d.respondedDate && demandEff(d) && d.respondedDate <= demandEff(d)).length;
+    const res = open.reduce((s,c) => s + ((c.insurance && c.insurance.reserveAmount) || 0), 0);
+    h += '<tr><td>'+esc(a)+'</td><td>'+open.length+'</td><td>'+closed.length+'</td><td>'+open.filter(c => daysOpen(c) >= 365).length+'</td><td>'+fM(res)+'</td><td>'+over+'</td><td>'+overdue+'</td><td>'+(answered.length ? onTime+' of '+answered.length : 'None answered')+'</td></tr>';
+  });
+  return h + '</tbody></table></div></div>';
+}
+
 /* ── Verdict Shield desk: the front-and-center panel on the main page and My Matters. Built for the
    adjuster who moves these forward: your demands first, days left, and the next click right there. ── */
 function demandMe(){ return S.attorneyName || (S.currentUser && S.currentUser.name) || ''; }
@@ -6749,6 +6830,7 @@ function demandWatchV(){
   const kpi = (label, v, col, key) => '<div onclick="st({vsFilter:\''+(S.vsFilter===key?'':key)+'\'})" title="Click to see these" style="cursor:pointer;flex:1 1 150px;border:1px solid '+(S.vsFilter===key?'var(--pri2)':'#E5E7EB')+';box-shadow:'+(S.vsFilter===key?'0 0 0 2px var(--pri2)':'none')+';border-radius:10px;padding:10px 14px;background:#fff;"><div style="font-size:11px;color:var(--muted);">'+label+'</div><div style="font-size:26px;font-weight:800;color:'+col+';">'+v+'</div><div style="font-size:10.5px;color:var(--dim);">click to see them</div></div>';
   h += kpi('Past deadline, no response', n.late, n.late?'#7F1D1D':'#15803D','late')+kpi('Due within 3 days', n.crit, n.crit?'#B91C1C':'#15803D','crit')+kpi('Due in 4 to '+DEMAND_WARN_DAYS+' days', n.soon, n.soon?'#B45309':'#15803D','soon')+kpi('All open demands', n.all, 'var(--ink)','all')+kpi('Not fully acknowledged', n.rows.filter(r=>!demandFullyAcked(r.c,r.d)).length, n.rows.some(r=>!demandFullyAcked(r.c,r.d))?'#B45309':'#15803D','unack');
   h += '</div>';
+  h += vsCarrierTableV(n.rows);
   if (!n.all) h += '<div class="alert-good" style="margin-bottom:16px;">No open time-limit demands. Log one from a case\'s Time-Limit Demands tab the day it arrives.</div>';
   { const f = S.vsFilter || '', shown = vsFilterRows(n.rows, f);
     if (f && f !== 'all') h += '<div style="font-size:12.5px;margin:0 0 10px;">Showing <strong>'+esc(vsFilterLabel(f))+'</strong> ('+shown.length+'). <span class="muted-link" style="cursor:pointer;font-weight:700;" onclick="st({vsFilter:\'\'})">Show all open demands</span></div>';
@@ -7251,6 +7333,7 @@ function execVsV(){
   h += '<div class="card"><div class="sh"><span>Answered demands</span></div>';
   h += ans.length ? '<div style="font-size:26px;font-weight:800;color:'+(onT===ans.length?'#15803D':'#B45309')+';">'+Math.round(onT/ans.length*100)+'%</div><div style="font-size:12px;color:var(--muted);margin-bottom:8px;">answered before the deadline ('+onT+' of '+ans.length+')</div><div style="font-size:12.5px;">'+Object.keys(bySt).map(k => '<span class="tag tag-info" style="margin-right:6px;">'+esc(k)+' '+bySt[k]+'</span>').join('')+'</div>' : '<div style="color:var(--muted);font-size:12.5px;">No answered demands yet.</div>';
   h += '<div style="margin-top:12px;"><span class="muted-link" style="cursor:pointer;font-size:12.5px;" onclick="st({role:\'plaintiffs\',caseId:null})">See plaintiff firms behind these demands →</span></div></div></div>';
+  h += execAdjusterV(rows);
   h += demandDisclaimerV();
   return h + '</div>';
 }
@@ -9585,6 +9668,7 @@ function partV(){
     h += '</div></div>';
   }
 
+  h += tpaStaleV();
   /* Account Executive rollup — how each AE's book is performing */
   h += '<div class="card">';
   h += '<div class="sh"><span>Account Executive Performance</span></div>';
@@ -11420,6 +11504,7 @@ function scorecardV(){
   }
 
   h += '</div>';
+  h += scorecardRealV();
   return h;
 }
 
@@ -12091,6 +12176,13 @@ function reportPreviewModal(){
     rows.forEach(r => {
       h += '<tr>'+r.map(v => '<td>'+esc(String(v))+'</td>').join('')+'</tr>';
     });
+    /* Totals for dollar columns only (IDs and counts are not summed). */
+    const isMoney = v => /^\$-?[\d,]+(\.\d+)?$/.test(String(v).trim());
+    const moneyCols = cols.map((_, i) => i).filter(i => rows.some(r => isMoney(r[i])) && rows.every(r => isMoney(r[i]) || r[i] === '—' || r[i] === '' || r[i] === '0%'));
+    if (moneyCols.length) {
+      const tot = cols.map((_, i) => moneyCols.includes(i) ? fM(rows.reduce((s, r) => s + (isMoney(r[i]) ? Number(String(r[i]).replace(/[$,]/g, '')) : 0), 0)) : (i === 0 ? 'Total ('+rows.length+' rows)' : ''));
+      h += '<tr style="font-weight:700;background:var(--surf2);">'+tot.map(v => '<td>'+esc(String(v))+'</td>').join('')+'</tr>';
+    }
     h += '</tbody></table></div>';
   }
   h += '</div>';
