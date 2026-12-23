@@ -9035,6 +9035,7 @@ function litigationDashV(){
   h += '</div>';
 
   h += '</div>';
+  h += trendHtml();
   return h;
 }
 
@@ -16150,6 +16151,91 @@ function tabSettlement(c){
    settlement authority trail, release/dismissal status, and
    payee info for disbursement — plus a one-click summary to hand
    off, so nothing has to be re-typed into an email. */
+/* ── Closing-check history and dashboard trends (live accounts only) ── */
+const LIVE_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function canUseDepth(c){ return !!(API_BASE && authToken && !DEMO_MODE && c && LIVE_ID_RE.test(String(c.id||''))); }
+window._cfSent = window._cfSent || {};
+window._closeHist = window._closeHist || {};
+window._closeHistBusy = window._closeHistBusy || {};
+function recordClosingFlags(c){
+  if (!canUseDepth(c)) return;
+  const flags = closingFlags(c).map(f => ({sev:f.sev, msg:f.msg, fix:f.fix||''}));
+  const sig = JSON.stringify(flags);
+  if (window._cfSent[c.id] === sig) return;
+  window._cfSent[c.id] = sig;
+  apiFetch('/api/cases/'+encodeURIComponent(c.id)+'/closing-flags', {method:'POST', body:JSON.stringify({flags})})
+    .then(r => { if (r && (r.opened || r.resolved)) loadCloseHistory(c, true); })
+    .catch(() => { delete window._cfSent[c.id]; });
+}
+function loadCloseHistory(c, force){
+  if (!canUseDepth(c)) return;
+  if (window._closeHistBusy[c.id]) return;
+  if (window._closeHist[c.id] && !force) return;
+  window._closeHistBusy[c.id] = true;
+  apiFetch('/api/cases/'+encodeURIComponent(c.id)+'/closing-history')
+    .then(r => { window._closeHist[c.id] = {events: (r && r.events) || []}; })
+    .catch(() => { window._closeHist[c.id] = {events: [], err: true}; })
+    .finally(() => { window._closeHistBusy[c.id] = false; st({}); });
+}
+function closeHistoryHtml(c){
+  if (!canUseDepth(c)) return '';
+  const hist = window._closeHist[c.id];
+  const band = '<div class="section-band">Closing Check History</div>';
+  const note = t => '<div style="font-size:11.5px;color:var(--muted);margin-bottom:12px;">'+t+'</div>';
+  if (!hist) { loadCloseHistory(c); return band + note('Loading history…'); }
+  if (hist.err) return band + note('History could not be loaded right now. Try again in a moment.');
+  if (!hist.events.length) return band + note('No changes yet. Issues are logged here when they open or are resolved. The first save for a matter sets its starting list.');
+  let h = band + '<table><thead><tr><th>When</th><th>Change</th><th>Severity</th><th>Issue</th></tr></thead><tbody>';
+  hist.events.slice(0, 50).forEach(e => {
+    const when = new Date(e.at).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'});
+    const isOpen = e.event === 'opened';
+    const col = isOpen ? (e.severity === 'high' ? 'var(--red)' : 'var(--gold)') : 'var(--green)';
+    h += '<tr><td style="font-size:11px;white-space:nowrap;">'+esc(when)+'</td>'
+      + '<td><span class="tag" style="background:'+col+'18;color:'+col+';font-weight:700;">'+(isOpen ? 'Opened' : 'Resolved')+'</span></td>'
+      + '<td style="font-size:11px;">'+(isOpen ? (e.severity === 'high' ? 'High' : 'Medium') : '—')+'</td>'
+      + '<td style="font-size:11.5px;">'+esc(e.issue)+'</td></tr>';
+  });
+  return h + '</tbody></table>';
+}
+
+window._trendBusy = false;
+function loadTrend(){
+  if (DEMO_MODE || !API_BASE || !authToken || window._trendBusy) return;
+  window._trendBusy = true;
+  const stale = !window._snapAt || Date.now() - window._snapAt > 6*36e5;
+  const snap = stale ? apiFetch('/api/dashboard/snapshot', {method:'POST'}).then(() => { window._snapAt = Date.now(); }).catch(() => {}) : Promise.resolve();
+  snap.then(() => apiFetch('/api/dashboard/trend'))
+    .then(r => { window._trend = {points: (r && r.points) || []}; })
+    .catch(() => { window._trend = {points: [], err: true}; })
+    .finally(() => { window._trendBusy = false; st({}); });
+}
+function trendHtml(){
+  const band = '<div class="section-band">Trend (last 12 weeks)</div>';
+  const note = t => '<div style="font-size:11.5px;color:var(--muted);margin-bottom:12px;">'+t+'</div>';
+  if (DEMO_MODE || !API_BASE || !authToken) return band + note('Trends are available on a live account. Demo data does not change over time.');
+  if (!window._trend) { loadTrend(); return band + note('Loading trend…'); }
+  if (window._trend.err) return band + note('The trend could not be loaded. Only account owners and admins can see it.');
+  // One row per week: the last saved day in that week (weeks start on Monday).
+  const byWeek = new Map();
+  window._trend.points.forEach(p => {
+    const d = new Date(p.date + 'T00:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    byWeek.set(d.toISOString().slice(0, 10), p);
+  });
+  const weeks = [...byWeek.entries()].slice(-12);
+  if (weeks.length < 2) return band + note('A trend appears once two days of numbers are saved. The numbers are saved each time this dashboard opens, at most every six hours.');
+  let h = band + '<table><thead><tr><th>Week of</th><th>Open matters</th><th>Change</th><th>Open reserves</th><th>In closing</th><th>Open 12+ months (by filed date)</th></tr></thead><tbody>';
+  weeks.forEach(([wk, p], i) => {
+    const m = p.metrics || {};
+    const prev = i > 0 ? weeks[i-1][1].metrics || {} : null;
+    const dOpen = prev ? (m.openCount - prev.openCount) : null;
+    const chg = dOpen == null ? '—' : (dOpen > 0 ? '+' : '') + dOpen;
+    const col = dOpen == null || dOpen === 0 ? 'var(--muted)' : (dOpen > 0 ? 'var(--red)' : 'var(--green)');
+    h += '<tr><td style="font-size:11px;">'+esc(wk)+'</td><td>'+m.openCount+'</td><td style="color:'+col+';font-weight:700;">'+chg+'</td>'
+      + '<td>'+fM(m.openReserves||0)+'</td><td>'+m.inClosing+'</td><td>'+m.open12Months+'</td></tr>';
+  });
+  return h + '</tbody></table>';
+}
+
 function tabClosing(c){
   const cl = c.closing;
   const readiness = closingReadiness(c);
@@ -16197,6 +16283,8 @@ function tabClosing(c){
     });
     h += '</tbody></table>';
   }
+  h += closeHistoryHtml(c);
+  recordClosingFlags(c);
 
   /* Firm requests: queue with filters and a short activity feed */
   const today = td();
