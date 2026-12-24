@@ -845,7 +845,13 @@ const ADJUSTER_POOL = ['Karen Whitfield','Marcus Bell','Priya Nair','Tom Delgado
 // LES formula — six weighted factors, all documented and visible in
 // the UI's methodology note rather than a black box.
 const LES_WEIGHTS = { throughput: 0.15, adjusterSat: 0.20, cciAvg: 0.20, reserveAccuracy: 0.15, cycleTime: 0.15, partnerRating: 0.15 };
+/* The LES score is built from seeded placeholder values until outcome data is connected.
+   Keep this false so no grade or score is shown to a customer. Set to true only when the
+   inputs come from real matter data. */
+const LES_SHOW_SEEDED = false;
+function lesNum(v){ return LES_SHOW_SEEDED ? v : '—'; }
 function lesGrade(score){
+  if (!LES_SHOW_SEEDED) return 'Not scored';
   if (score >= 95) return 'A+'; if (score >= 90) return 'A'; if (score >= 85) return 'A-';
   if (score >= 80) return 'B+'; if (score >= 75) return 'B'; if (score >= 70) return 'B-';
   if (score >= 65) return 'C+'; if (score >= 60) return 'C'; return 'D';
@@ -10907,7 +10913,7 @@ function execGlanceV(){
     h += '<div style="font-size:20px;">'+(i===0?'🥇':i===1?'🥈':'🥉')+'</div>';
     h += '<div style="font-weight:700;font-size:13px;margin-top:4px;">'+esc(sc.name)+'</div>';
     h += '<div class="serif" style="font-size:22px;font-weight:700;color:'+lesGradeColor(sc.les)+';">'+lesGrade(sc.les)+'</div>';
-    h += '<div style="font-size:10px;color:var(--muted);">LES '+sc.les+'</div></div>';
+    h += '<div style="font-size:10px;color:var(--muted);">LES '+lesNum(sc.les)+'</div></div>';
   });
   h += '</div></div>';
   return execEnterpriseSectionsV(h, open, closed, totExposure, totReserves, winRate);
@@ -11203,7 +11209,7 @@ function execAttorneyPerfV(){
     h += '<td style="font-weight:700;color:var(--dim);">#'+(i+1)+'</td>';
     h += '<td style="font-weight:700;">'+esc(sc.name)+'</td>';
     h += '<td><span class="serif" style="font-weight:700;color:'+lesGradeColor(sc.les)+';">'+lesGrade(sc.les)+'</span></td>';
-    h += '<td>'+sc.les+'</td>';
+    h += '<td>'+lesNum(sc.les)+'</td>';
     h += '<td>'+(sc.winPct)+'%</td>';
     h += '<td>'+sc.avgCycleTime+'</td>';
     h += '<td>'+sc.goals[3].actual+'</td>';
@@ -11507,11 +11513,11 @@ function scorecardV(){
   let h = '<div class="wrap">';
   h += '<div class="hero"><div class="hero-l"><div class="hero-eyebrow">Attorney Performance</div>';
   h += '<h1 class="hero-title">Litigation Excellence Index</h1>';
-  h += '<p class="hero-sub">Weighted across throughput, satisfaction, case quality, reserve accuracy, cycle time, and partner rating. Firm average: '+lesGrade(fa.les)+' ('+fa.les+'/100)</p></div></div>';
+  h += '<p class="hero-sub">Weighted across throughput, satisfaction, case quality, reserve accuracy, cycle time, and partner rating. Firm average: '+lesGrade(fa.les)+' ('+lesNum(fa.les)+'/100)</p></div></div>';
 
   h += '<div class="kpi-grid">';
   h += '<div class="kpi"><div class="kpi-bar" style="background:var(--pri2)"></div><div class="kpi-l">Attorneys</div><div class="kpi-v">'+ATTY.length+'</div></div>';
-  h += '<div class="kpi"><div class="kpi-bar" style="background:var(--pri)"></div><div class="kpi-l">Firm Avg LES</div><div class="kpi-v">'+fa.les+'</div><div class="kpi-sub">Grade: '+lesGrade(fa.les)+'</div></div>';
+  h += '<div class="kpi"><div class="kpi-bar" style="background:var(--pri)"></div><div class="kpi-l">Firm Avg LES</div><div class="kpi-v">'+lesNum(fa.les)+'</div><div class="kpi-sub">Grade: '+lesGrade(fa.les)+'</div></div>';
   h += '<div class="kpi"><div class="kpi-bar" style="background:var(--green)"></div><div class="kpi-l">Top Performer</div><div class="kpi-v">'+lesGrade(allScores[0].les)+'</div><div class="kpi-sub">'+esc(allScores[0].name)+'</div></div>';
   h += '<div class="kpi"><div class="kpi-bar" style="background:var(--gold)"></div><div class="kpi-l">Active Matters</div><div class="kpi-v">'+CASES.filter(c=>c.status!=='Closed').length+'</div><div class="kpi-sub">Under management</div></div>';
   h += '</div>';
@@ -11537,7 +11543,7 @@ function scorecardV(){
       h += '<div style="width:52px;height:52px;border-radius:50%;background:'+(ATTY_COLOR[sc.name]||'var(--pri)')+';color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;font-family:Fraunces,serif;flex-shrink:0;">'+sc.name.split(' ').map(p=>p[0]).join('')+'</div>';
       h += '<div><div style="display:flex;align-items:baseline;gap:8px;"><div style="font-size:17px;font-weight:700;">'+esc(sc.name)+'</div><span style="font-size:10px;color:var(--muted);font-weight:700;background:var(--surf2);padding:2px 7px;border-radius:4px;">#'+(idx+1)+'</span></div>';
       h += '<div style="font-size:11px;color:var(--muted);">'+sc.open.length+' active · '+sc.closed.length+' closed</div></div></div>';
-      h += '<div style="text-align:right;"><div class="serif" style="font-size:40px;font-weight:700;color:'+color+';line-height:1;">'+grade+'</div><div style="font-size:10px;color:var(--muted);font-weight:700;">LES '+sc.les+'</div></div>';
+      h += '<div style="text-align:right;"><div class="serif" style="font-size:40px;font-weight:700;color:'+color+';line-height:1;">'+grade+'</div><div style="font-size:10px;color:var(--muted);font-weight:700;">LES '+lesNum(sc.les)+'</div></div>';
       h += '</div>';
 
       if (sc.risks.length) {
@@ -11612,7 +11618,7 @@ function scorecardV(){
     allScores.forEach((sc, idx) => {
       h += '<tr class="row-link" onclick="openScorecard(\''+sc.name+'\')" style="'+(idx<3?'background:#ECFDF5;':'')+'">';
       h += '<td style="font-weight:700;color:var(--muted);">'+(idx+1)+'</td><td style="font-weight:700;">'+esc(sc.name)+'</td>';
-      h += '<td style="font-weight:700;color:'+lesGradeColor(sc.les)+';">'+sc.les+'</td>';
+      h += '<td style="font-weight:700;color:'+lesGradeColor(sc.les)+';">'+lesNum(sc.les)+'</td>';
       h += '<td><span style="background:'+lesGradeColor(sc.les)+'18;color:'+lesGradeColor(sc.les)+';font-weight:700;padding:2px 8px;border-radius:4px;">'+lesGrade(sc.les)+'</span></td>';
       h += '<td style="color:var(--green);font-weight:600;">'+sc.winPct+'%</td><td>'+sc.avgCycleTime+'d</td><td>'+sc.cases.length+'</td><td>'+sc.partnerRating+'</td>';
       h += '<td style="font-size:9px;">'+sc.badges.map(b=>b.icon).join(' ')+'</td></tr>';
@@ -11740,7 +11746,7 @@ function attorneyDetailV(a){
   h += '<p class="hero-sub">'+sc.open.length+' active matters · '+sc.closed.length+' closed</p></div>';
   h += '</div><div class="hero-r" style="text-align:right;">';
   h += '<div class="serif" style="font-size:52px;font-weight:700;color:'+lesGradeColor(sc.les)+';line-height:1;">'+grade+'</div>';
-  h += '<div style="font-size:12px;color:var(--muted);font-weight:700;">LES '+sc.les+' / 100</div>';
+  h += '<div style="font-size:12px;color:var(--muted);font-weight:700;">LES '+lesNum(sc.les)+' / 100</div>';
   h += '<div style="font-size:11px;color:var(--pri2);font-weight:600;margin-top:4px;">🎯 '+(milestone.pointsNeeded>0 ? milestone.pointsNeeded+' pts to '+milestone.nextGrade : 'Top grade band')+'</div>';
   h += '</div></div>';
 
