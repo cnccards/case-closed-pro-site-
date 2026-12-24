@@ -3492,6 +3492,27 @@ function calEvents(){
 function calShift(n){ const m = S.calMonth || td().slice(0,7); const d = new Date(Date.UTC(+m.slice(0,4), +m.slice(5,7) - 1 + n, 1)); st({calMonth:d.toISOString().slice(0,7), calDay:''}); }
 function calToggle(k){ const off = Object.assign({}, S.calOff || {}); if (off[k]) delete off[k]; else off[k] = 1; st({calOff:off}); }
 /* Next 14 days, grouped by the attorney on each matter. Real calendar events only. */
+/* Calendar export: next 90 days of the same events shown on the calendar, as an .ics file. */
+function calIcsDownload(){
+  const today = td(), end = new Date(Date.now() + 90*864e5).toISOString().slice(0,10);
+  const esc2 = s => String(s || '').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+  const stamp = new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+  const evs = calEvents().filter(e => e.date >= today && e.date <= end);
+  const lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Case Closed//Deadlines//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
+  evs.forEach((e, i) => {
+    const d = e.date.replace(/-/g,'');
+    const next = new Date(e.date + 'T00:00:00Z'); next.setUTCDate(next.getUTCDate() + 1);
+    const dEnd = next.toISOString().slice(0,10).replace(/-/g,'');
+    lines.push('BEGIN:VEVENT','UID:' + esc2(e.caseId + '-' + e.kind + '-' + e.date + '-' + i) + '@cclosed','DTSTAMP:' + stamp,
+      'DTSTART;VALUE=DATE:' + d, 'DTEND;VALUE=DATE:' + dEnd,
+      'SUMMARY:' + esc2((e.matterNo ? e.matterNo + ' · ' : '') + e.kind + ': ' + e.text),
+      'DESCRIPTION:' + esc2((e.client ? 'Client: ' + e.client + '. ' : '') + 'Open this matter in Case Closed.'),
+      'END:VEVENT');
+  });
+  lines.push('END:VCALENDAR');
+  const blob = new Blob([lines.join('\r\n')], {type: 'text/calendar'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'case-closed-deadlines.ics'; a.click();
+}
 function calNext14V(){
   const today = td(), end = new Date(Date.now() + 14*864e5).toISOString().slice(0,10);
   const byId = {}; CASES.forEach(c => { byId[c.id] = c; });
@@ -3499,7 +3520,7 @@ function calNext14V(){
   if (!ev.length) return '<div class="card" style="padding:14px;margin-bottom:14px;"><div class="sh"><span>Next 14 days by attorney</span></div><div style="color:var(--muted);font-size:13px;">Nothing due in the next 14 days.</div></div>';
   const g = {};
   ev.forEach(e => { const a = (byId[e.caseId] && byId[e.caseId].attorney) || 'No attorney'; const o = g[a] = g[a] || {n:0, next:null, kinds:{}}; o.n++; if (!o.next || e.date < o.next) o.next = e.date; o.kinds[e.kind] = (o.kinds[e.kind]||0)+1; });
-  let h = '<div class="card" style="padding:14px 16px;margin-bottom:14px;"><div class="sh"><span>Next 14 days by attorney</span></div>';
+  let h = '<div class="card" style="padding:14px 16px;margin-bottom:14px;"><div class="sh" style="display:flex;justify-content:space-between;align-items:center;gap:10px;"><span>Next 14 days by attorney</span><button class="btn btn-out" style="font-size:12px;" onclick="calIcsDownload()">Download 90 days (.ics)</button></div>';
   h += '<div style="overflow-x:auto;"><table><thead><tr><th>Attorney</th><th>Items due</th><th>Next date</th><th>What</th></tr></thead><tbody>';
   Object.entries(g).sort((a,b) => b[1].n - a[1].n).forEach(([a,o]) => {
     h += '<tr><td>'+esc(a)+'</td><td>'+o.n+'</td><td style="font-size:11.5px;">'+esc(o.next)+'</td><td style="font-size:11.5px;">'+Object.entries(o.kinds).map(([k,n]) => esc(k)+' '+n).join(' · ')+'</td></tr>';
@@ -4522,6 +4543,18 @@ function apvAgeLineV(pend){
   if (undated) txt += ' · '+undated+' with no request date recorded';
   return '<div style="font-size:12px;color:'+(over3?'var(--red)':'var(--muted)')+';margin:6px 0 0;">'+txt+'</div>';
 }
+/* Decision time: average days from request to approval, from recorded dates only. */
+function apvDecisionLineV(done){
+  const days = done.map(r => {
+    const req = r.a.requestedAt || r.a.date, ap = r.a.approvedAt || r.a.approvedDate;
+    const t1 = req ? Date.parse(String(req).length <= 10 ? req+'T00:00:00' : req) : NaN;
+    const t2 = ap ? Date.parse(String(ap).length <= 10 ? ap+'T00:00:00' : ap) : NaN;
+    return (isNaN(t1) || isNaN(t2) || t2 < t1) ? null : (t2 - t1) / 864e5;
+  }).filter(x => x !== null);
+  if (!days.length) return '<div style="font-size:12px;color:var(--muted);margin:4px 0 8px;">Decision time appears once decided requests have both a request date and a decision date.</div>';
+  const avg = days.reduce((s,x) => s + x, 0) / days.length;
+  return '<div style="font-size:12px;color:var(--muted);margin:4px 0 8px;">Average time to decide: '+avg.toFixed(1)+' day'+(avg.toFixed(1)==='1.0'?'':'s')+', across '+days.length+' decided request'+(days.length===1?'':'s')+'.</div>';
+}
 function apvV(){
   apvLoad();
   const {pend, done} = apvRows(), pol = apvPolicy(), me = apvMe();
@@ -4536,6 +4569,7 @@ function apvV(){
   pend.forEach(r => { const lv = apvLevelFor(Number(r.amt) || 0), mine = r.a.requestedBy && r.a.requestedBy.toLowerCase() === me && pol.blockSelfApproval !== false && pol.enabled;
     h += '<div class="card" style="padding:10px 14px;margin-bottom:7px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><div style="flex:1;min-width:220px;cursor:pointer;" onclick="stCase(\''+escAttr(r.c.id)+'\',\''+(r.kind === 'reserve' ? 'insurance' : r.kind === 'budget' ? 'billing' : 'closing')+'\')"><div style="font-weight:800;font-size:15px;">'+fM(r.amt)+' <span style="font-size:12px;font-weight:600;color:var(--muted);">'+(r.kind === 'reserve' ? 'reserve (now '+fM(r.a.from)+')' : r.kind === 'budget' ? 'revised defense budget (now '+fM(r.a.from)+')' : 'settlement authority')+'</span></div><div style="font-size:12.5px;">'+esc((r.c.matterNo || r.c.id)+' · '+(r.c.client || ''))+'</div><div style="font-size:11.5px;color:var(--muted);">Asked by '+who(r)+' on '+esc(String(r.a.requestedAt || r.a.date || '').slice(0,10))+(r.a.justification ? ' · '+esc(r.a.justification) : '')+(pol.enabled && lv ? ' · needs '+esc(lv.name)+(lv.approvers && lv.approvers.length ? ' ('+lv.approvers.map(esc).join(', ')+')' : '') : '')+'</div></div>'
       + (mine ? '<span style="font-size:12px;color:var(--dim);">Someone else needs to decide this.</span>' : '<button class="btn btn-out" style="color:#15803D;" onclick="apvDecide(\''+escAttr(r.c.id)+'\',\''+r.kind+'\','+r.i+',\'Approved\')">Approve</button><button class="btn btn-out" style="color:#B91C1C;" onclick="apvDecide(\''+escAttr(r.c.id)+'\',\''+r.kind+'\','+r.i+',\'Denied\')">Deny</button>')+'</div>'; });
+  h += apvDecisionLineV(done);
   h += '<div style="font-weight:800;font-size:15px;margin:18px 0 6px;">Recent decisions</div>';
   if (!done.length) h += '<div class="card" style="padding:14px;color:var(--muted);font-size:13px;">None yet.</div>';
   else h += '<div class="card" style="padding:0;overflow-x:auto;"><table><thead><tr><th>Matter</th><th>Request</th><th>Amount</th><th>Asked by</th><th>Decision</th></tr></thead><tbody>'+done.map(r => '<tr><td>'+esc((r.c.matterNo || r.c.id)+' '+(r.c.client || ''))+'</td><td>'+(r.kind === 'reserve' ? 'Reserve' : r.kind === 'budget' ? 'Budget' : 'Authority')+'</td><td>'+fM(r.amt)+'</td><td>'+who(r)+'</td><td><b style="color:'+(r.a.status === 'Approved' ? '#15803D' : '#B91C1C')+';">'+esc(r.a.status)+'</b> by '+esc(r.a.approvedByName || r.a.approvedBy || 'unknown')+' on '+esc(String(r.a.approvedAt || r.a.approvedDate || '').slice(0,10))+'</td></tr>').join('')+'</tbody></table></div>';
