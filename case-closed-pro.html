@@ -658,7 +658,8 @@ label{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacin
   body.hc-printing #app > *:not(.modal-bg){display:none !important;}
   body.hc-printing .modal-bg{position:static !important;background:none !important;backdrop-filter:none !important;padding:0 !important;display:block !important;}
   body.hc-printing .modal{max-width:100% !important;max-height:none !important;overflow:visible !important;box-shadow:none !important;border-radius:0;}
-  body.hc-printing .modal-h{display:none !important;}
+  body.hc-printing .modal-h .x,body.hc-printing .modal-h .btn{display:none !important;}
+  body.hc-printing .modal-h{border-bottom:1px solid #ccc;padding:0 0 10px;}
   body.hc-printing .modal-b{padding:0 !important;overflow:visible !important;}
   body.hc-printing *{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
   body.hc-printing .hc-sec{break-inside:avoid;}
@@ -8773,9 +8774,9 @@ function drillDownV() {
   const DRILL_DEFS = {
     open: 'Open = every matter whose status is not Closed.',
     total: 'Total = every matter in this account, open or closed.',
-    mediation: 'Mediation = open matters with a mediation date in the next 90 days.',
-    trial: 'Trial = open matters with a trial date in the next 90 days.',
-    reserves: 'Reserves = the carrier reserve amounts on the matters listed.',
+    mediation: 'Mediation = matters, open or closed, with a mediation date in the next 90 days.',
+    trial: 'Trial = matters, open or closed, with a trial date in the next 90 days.',
+    reserves: 'Reserves = the carrier reserve amounts on the matters listed (matters with a reserve above zero).',
     cci: 'CCI = the case-cost index score for each matter, averaged across the list.'
   };
   if (DRILL_DEFS[type]) h += '<div style="font-size:11.5px;color:var(--muted);margin:-4px 0 12px;">' + DRILL_DEFS[type] + ' Counts update as matters change.</div>';
@@ -8944,12 +8945,12 @@ function litigationDashV(){
 
   /* Hero KPI strip */
   const kpis = [
-    {l:'Total New & Open Cases', v:open.length, c:'var(--pri)', sub:'across '+ATTY.length+' attorneys'},
-    {l:'Total Cases Represented', v:CASES.length, c:'var(--pri2)', sub:closed.length+' closed YTD'},
-    {l:'Set for Mediation', v:upcomingMed, c:'var(--purple)', sub:'next 90 days'},
-    {l:'Set for Trial', v:upcomingTrial, c:'var(--red)', sub:'next 90 days'},
-    {l:'Total Reserves', v:fV(totRes), c:'var(--gold)', sub:fV(totBl)+' billed'},
-    {l:'CCI Avg', v:avgIdx, c:cciColor(avgIdx), sub:cciLabel(avgIdx)+' portfolio'}
+    {l:'Total New & Open Cases', v:open.length, c:'var(--pri)', sub:'across '+ATTY.length+' attorneys', def:'Matters whose status is not Closed.'},
+    {l:'Total Cases Represented', v:CASES.length, c:'var(--pri2)', sub:closed.length+' closed', def:'Every matter in this account, open or closed.'},
+    {l:'Set for Mediation', v:upcomingMed, c:'var(--purple)', sub:'next 90 days', def:'Matters, open or closed, with a mediation date in the next 90 days.'},
+    {l:'Set for Trial', v:upcomingTrial, c:'var(--red)', sub:'next 90 days', def:'Matters, open or closed, with a trial date in the next 90 days.'},
+    {l:'Total Reserves', v:fV(totRes), c:'var(--gold)', sub:fV(totBl)+' billed', def:'Sum of carrier reserve amounts on every matter in this account.'},
+    {l:'CCI Avg', v:avgIdx, c:cciColor(avgIdx), sub:cciLabel(avgIdx)+' portfolio', def:'Average case-cost index across open matters.'}
   ];
   h += '<div class="kpi-grid" style="margin-bottom:14px;order:1;">';
   kpis.forEach((k, idx) => {
@@ -8958,7 +8959,8 @@ function litigationDashV(){
     h += '<div class="kpi-bar" style="background:'+k.c+'"></div>';
     h += '<div class="kpi-l">'+k.l+' <span style="color:var(--pri2);font-size:9px;text-transform:uppercase;opacity:0.6;">→ click to drill</span></div>';
     h += '<div class="kpi-v" style="color:'+k.c+'">'+k.v+'</div>';
-    h += '<div class="kpi-sub">'+k.sub+'</div></div>';
+    h += '<div class="kpi-sub">'+k.sub+'</div>';
+    h += '<div style="font-size:10.5px;color:var(--muted);margin-top:4px;line-height:1.35;">'+k.def+'</div></div>';
   });
   h += '</div>';
 
@@ -12357,7 +12359,7 @@ function reportPreviewModal(){
   const genTime = snap ? '' : ' at ' + new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
   h += '<div style="font-size:11px;color:var(--muted);margin-top:3px;">'+rows.length+' rows · Generated '+esc(generatedDate)+genTime+'</div>';
   h += '<div style="font-size:11.5px;color:var(--ink);margin-top:5px;max-width:720px;">'+esc(tmpl.desc||'')+'. '+esc(REPORT_CALC[tmpl.id]||'')+' Figures are calculated from the matter records in this account when the report is run. Saved reports keep the figures from the date they were generated.</div></div>';
-  h += '<button class="x" onclick="st({showReportPreview:false})">×</button></div>';
+  h += '<div style="display:flex;gap:8px;align-items:flex-start;"><button class="btn btn-out" style="font-size:12px;" onclick="hcPrint(false)">Print / save as PDF</button><button class="x" onclick="st({showReportPreview:false})">×</button></div></div>';
   h += '<div class="modal-b">';
   if (S.aiLoad) {
     h += '<div class="card" style="padding:18px;background:var(--surf2);border-left:3px solid var(--pri2);margin-bottom:14px;">';
