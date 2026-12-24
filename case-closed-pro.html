@@ -10330,6 +10330,25 @@ function stratReserveV(){
 }
 
 /* 7. Outcome probability ranges */
+/* Outcome capture: what the app can measure today, and what it does not record yet. */
+function stratCaptureV(){
+  const closed = CASES.filter(c => c.status === 'Closed');
+  const withDisp = closed.filter(c => c.closing && c.closing.dispositionDate && c.filed);
+  const days = withDisp.map(c => Math.round((Date.parse(c.closing.dispositionDate + 'T00:00:00') - Date.parse(String(c.filed).slice(0,10) + 'T00:00:00')) / 864e5)).filter(x => isFinite(x) && x >= 0).sort((a,b) => a - b);
+  const median = days.length ? days[Math.floor(days.length / 2)] : null;
+  const noDisp = closed.filter(c => !(c.closing && c.closing.dispositionDate)).length;
+  const rows = [
+    ['Closed matters', closed.length, 'Counted from matter status'],
+    ['Closed with a disposition date', withDisp.length, noDisp ? noDisp + ' closed matter' + (noDisp === 1 ? '' : 's') + ' still missing a disposition date' : 'All closed matters have one'],
+    ['Median days, filed to disposition', median === null ? '—' : median, days.length ? 'From ' + days.length + ' matter' + (days.length === 1 ? '' : 's') : 'Needs closed matters with both dates'],
+    ['Days to close (handoff complete)', 'Not recorded', 'The app does not store a handoff date yet'],
+    ['Handoff time', 'Not recorded', 'Needs a handoff-complete event'],
+    ['Email volume', 'Not recorded', 'Needs a count of sent email per matter']
+  ];
+  return stratSection('Outcome metrics: captured so far',
+    stratTable(['Metric','Value','Note'], rows.map(r => [esc(r[0]), esc(String(r[1])), esc(r[2])])),
+    'Only figures from recorded dates are shown. Items marked Not recorded are not estimated. They need the capture step described in the roadmap before any number is published.');
+}
 function stratOutcomeV(){
   const list = stratOutcomeRanges(CASES).slice(0, 12);
   if (!list.length) return stratSection('Outcome probability ranges', stratEmpty('No open matters.'));
@@ -10410,6 +10429,7 @@ function strategyV(){
     stratWorkloadV() +
     stratReserveV() +
     stratOutcomeV() +
+    stratCaptureV() +
     stratStressV() +
     stratLifecycleV() +
     stratPrecedentsV() +
@@ -16530,6 +16550,21 @@ function tabTimeline(c){
   ev.slice(0, 200).forEach(e => { h += '<tr><td style="font-size:11.5px;white-space:nowrap;">'+esc(e.date)+'</td><td style="font-size:11.5px;font-weight:700;">'+esc(e.kind)+'</td><td style="font-size:12px;">'+esc(e.text)+'</td><td style="font-size:11.5px;">'+esc(e.who)+'</td></tr>'; });
   return h + '</tbody></table>' + (ev.length > 200 ? '<div style="font-size:11.5px;color:var(--muted);margin-top:6px;">Showing the newest 200 of '+ev.length+'.</div>' : '');
 }
+/* Closing package download (live accounts). Files come from the server's stored documents. */
+function closingZipHtml(c){
+  if (!canUseDepth(c)) return '';
+  return '<div class="card" style="padding:12px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">'
+    + '<div style="font-size:12.5px;color:var(--muted);">Closing files on record (release, dismissal, settlement, lien, authority, invoice, and similar). Downloads a zip with a manifest. Each download is logged.</div>'
+    + '<button class="btn btn-out" onclick="closingZipDownload(\''+escAttr(c.id)+'\')">Download closing files (.zip)</button></div>';
+}
+async function closingZipDownload(id){
+  try {
+    const r = await fetch((API_BASE || '') + '/api/cases/' + encodeURIComponent(id) + '/closing-package.zip', {headers: {Authorization: 'Bearer ' + authToken}});
+    if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || ('Download failed (' + r.status + ').')); }
+    const blob = await r.blob();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'closing-package.zip'; a.click();
+  } catch (e) { alert(e.message); }
+}
 function tabClosing(c){
   const cl = c.closing;
   const readiness = closingReadiness(c);
@@ -16577,6 +16612,7 @@ function tabClosing(c){
     });
     h += '</tbody></table>';
   }
+  h += closingZipHtml(c);
   h += closeHistoryHtml(c);
   recordClosingFlags(c);
 
