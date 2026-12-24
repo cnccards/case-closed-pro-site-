@@ -10333,21 +10333,23 @@ function stratReserveV(){
 /* Outcome capture: what the app can measure today, and what it does not record yet. */
 function stratCaptureV(){
   const closed = CASES.filter(c => c.status === 'Closed');
-  const withDisp = closed.filter(c => c.closing && c.closing.dispositionDate && c.filed);
-  const days = withDisp.map(c => Math.round((Date.parse(c.closing.dispositionDate + 'T00:00:00') - Date.parse(String(c.filed).slice(0,10) + 'T00:00:00')) / 864e5)).filter(x => isFinite(x) && x >= 0).sort((a,b) => a - b);
-  const median = days.length ? days[Math.floor(days.length / 2)] : null;
-  const noDisp = closed.filter(c => !(c.closing && c.closing.dispositionDate)).length;
+  const lc = c => c.lifecycle || {};
+  const med = arr => { const s = arr.filter(x => isFinite(x) && x >= 0).sort((a,b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : null; };
+  const dayDiff = (a, b) => { const x = Date.parse(String(a).slice(0,10) + 'T00:00:00'), y = Date.parse(String(b).slice(0,10) + 'T00:00:00'); return isNaN(x) || isNaN(y) ? NaN : Math.round((y - x) / 864e5); };
+  const toClose = closed.filter(c => c.filed && lc(c).closedDate).map(c => dayDiff(c.filed, lc(c).closedDate));
+  const toResolve = closed.filter(c => lc(c).resolutionDate && lc(c).closedDate).map(c => dayDiff(lc(c).resolutionDate, lc(c).closedDate));
+  const mClose = med(toClose), mRes = med(toResolve);
+  const noClose = closed.filter(c => !lc(c).closedDate).length;
   const rows = [
     ['Closed matters', closed.length, 'Counted from matter status'],
-    ['Closed with a disposition date', withDisp.length, noDisp ? noDisp + ' closed matter' + (noDisp === 1 ? '' : 's') + ' still missing a disposition date' : 'All closed matters have one'],
-    ['Median days, filed to disposition', median === null ? '—' : median, days.length ? 'From ' + days.length + ' matter' + (days.length === 1 ? '' : 's') : 'Needs closed matters with both dates'],
-    ['Days to close (handoff complete)', 'Not recorded', 'The app does not store a handoff date yet'],
-    ['Handoff time', 'Not recorded', 'Needs a handoff-complete event'],
-    ['Email volume', 'Not recorded', 'Needs a count of sent email per matter']
+    ['Median days, filed to file closed', mClose === null ? '—' : mClose, toClose.length ? 'From ' + toClose.length + ' matter' + (toClose.length === 1 ? '' : 's') + ' with both dates' : 'Needs a file-closed date (lifecycle card)'],
+    ['Median days, resolved to file closed', mRes === null ? '—' : mRes, toResolve.length ? 'Handoff time from the lifecycle card' : 'Needs a resolved date and a file-closed date'],
+    ['Closed without a file-closed date', noClose, noClose ? 'Add the date on the lifecycle card' : 'None'],
+    ['Email volume', 'Not recorded', 'Needs a decision on which emails count per matter']
   ];
   return stratSection('Outcome metrics: captured so far',
     stratTable(['Metric','Value','Note'], rows.map(r => [esc(r[0]), esc(String(r[1])), esc(r[2])])),
-    'Only figures from recorded dates are shown. Items marked Not recorded are not estimated. They need the capture step described in the roadmap before any number is published.');
+    'Only figures from recorded lifecycle dates are shown. Nothing here is estimated.');
 }
 function stratOutcomeV(){
   const list = stratOutcomeRanges(CASES).slice(0, 12);
@@ -16894,8 +16896,49 @@ function tabTasks(c){
 }
 
 /* ── TAB: DOCUMENTS ────────────────────────────────────── */
+/* Summaries with sources (text files, live accounts). */
+window._docList = window._docList || {}; window._docSum = window._docSum || {}; window._docListBusy = window._docListBusy || {};
+function loadDocList(c){
+  if (window._docListBusy[c.id]) return;
+  window._docListBusy[c.id] = true;
+  apiFetch('/api/cases/' + encodeURIComponent(c.id) + '/documents')
+    .then(r => { window._docList[c.id] = (r && r.documents) || []; })
+    .catch(() => { window._docList[c.id] = []; })
+    .finally(() => { window._docListBusy[c.id] = false; st({}); });
+}
+function docSummarize(caseId, docId){
+  window._docSum[docId] = 'busy'; st({});
+  apiFetch('/api/cases/' + encodeURIComponent(caseId) + '/documents/' + encodeURIComponent(docId) + '/summary', {method: 'POST'})
+    .then(r => { window._docSum[docId] = r; })
+    .catch(e => { window._docSum[docId] = {error: (e && e.message) || 'The summary could not be made.'}; })
+    .finally(() => st({}));
+}
+function docSummaryPanelV(c){
+  if (!canUseDepth(c)) return '';
+  let h = '<div class="card" style="padding:12px 14px;margin-bottom:12px;"><div style="font-weight:700;font-size:13px;margin-bottom:4px;">Summaries with sources (text files)</div>';
+  h += '<div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;line-height:1.5;">Each statement lists the paragraph numbers it comes from. Statements without a valid source are left out. The file text is sent to the AI provider to make the summary, so confirm your data terms before using customer files.</div>';
+  const list = window._docList[c.id];
+  if (!list) { loadDocList(c); return h + '<div style="font-size:12px;color:var(--muted);">Loading files…</div></div>'; }
+  const texts = list.filter(d => /\.(txt|md|csv)$/i.test(String(d.name)) || /^text\//.test(String(d.mime || '')));
+  if (!texts.length) return h + '<div style="font-size:12px;color:var(--muted);">No text files on this matter. PDF and Word summaries are not set up yet.</div></div>';
+  texts.forEach(d => {
+    const s = window._docSum[d.id];
+    h += '<div style="border-top:1px solid var(--surf3);padding:8px 0;"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">'
+      + '<span style="font-size:12.5px;font-weight:600;">' + esc(d.name) + '</span>'
+      + '<button class="btn btn-out" style="font-size:12px;" ' + (s === 'busy' ? 'disabled' : '') + ' onclick="docSummarize(\'' + escAttr(c.id) + '\',\'' + escAttr(d.id) + '\')">' + (s === 'busy' ? 'Summarizing…' : 'Summarize with sources') + '</button></div>';
+    if (s && s !== 'busy' && s.error) h += '<div style="font-size:12px;color:var(--red);margin-top:6px;">' + esc(s.error) + '</div>';
+    if (s && s !== 'busy' && !s.error) {
+      h += '<ol style="margin:8px 0 6px 18px;font-size:12.5px;line-height:1.5;">' + s.claims.map(x => '<li>' + esc(x.text) + ' <span style="color:var(--muted);font-size:11px;">[' + x.cites.join(', ') + ']</span></li>').join('') + '</ol>';
+      if (s.dropped) h += '<div style="font-size:11px;color:var(--muted);margin-bottom:6px;">' + s.dropped + ' statement' + (s.dropped === 1 ? ' was' : 's were') + ' left out because no valid source was found.</div>';
+      h += '<div style="font-size:11px;font-weight:700;margin-top:4px;">Sources in this file</div>';
+      h += s.paragraphs.map(x => '<div style="font-size:11.5px;padding:4px 0;border-top:1px solid var(--surf3);"><strong>[' + x.n + ']</strong> ' + esc(x.text) + '</div>').join('');
+    }
+    h += '</div>';
+  });
+  return h + '</div>';
+}
 function tabDocuments(c){
-  let h = docFilesV(c) + '<div class="section-band">Add Document</div>';
+  let h = docSummaryPanelV(c) + docFilesV(c) + '<div class="section-band">Add Document</div>';
   h += '<div style="font-size:10px;color:var(--dim);margin:-4px 0 10px;">Leave Type on its default and it\'ll be auto-classified from the title — override it manually if it guesses wrong.</div>';
   h += '<div style="display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:7px;align-items:end;margin-bottom:14px;">';
   h += '<div>'+inp('Title','','window._dcT=this.value')+'</div>';
