@@ -4677,12 +4677,34 @@ async function audCsv(){
   const f = S.audF || {}, qs = new URLSearchParams({format:'csv', limit:'500'}); if (f.action) qs.set('action', f.action); if (f.from) qs.set('from', f.from); if (f.to) qs.set('to', f.to);
   try { const r = await fetch((API_BASE || '')+'/api/audit-log?'+qs.toString(), {headers:{Authorization:'Bearer '+authToken}}); if (!r.ok) throw new Error('Download failed ('+r.status+').'); const b = await r.blob(); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'activity-log.csv'; a.click(); } catch (e) { alert(e.message); }
 }
+/* Usage summary from the activity entries loaded on this page. */
+function auditUsageV(L){
+  if (!L || !L.length) return '';
+  const byUser = {};
+  L.forEach(e => {
+    const u = e.user || 'System or removed user';
+    const o = byUser[u] = byUser[u] || {n:0, last:'', logins:0, edits:0};
+    o.n++; if (e.at > o.last) o.last = e.at;
+    if (e.action === 'auth.login') o.logins++;
+    if (/^case\.(update|create)$|^document\.upload$/.test(e.action)) o.edits++;
+  });
+  const first = L.reduce((m, e) => (!m || e.at < m) ? e.at : m, '');
+  const last = L.reduce((m, e) => (!m || e.at > m) ? e.at : m, '');
+  let h = '<div class="card" style="padding:14px 16px;margin-bottom:14px;"><div class="sh"><span>Usage summary</span></div>';
+  h += '<div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">Counted from the ' + L.length + ' entries loaded on this page, from ' + esc(new Date(first).toLocaleDateString()) + ' to ' + esc(new Date(last).toLocaleDateString()) + '. Load more entries to widen the range.</div>';
+  h += '<div style="overflow-x:auto;"><table><thead><tr><th>User</th><th>Actions</th><th>Sign-ins</th><th>Matter or file changes</th><th>Last active</th></tr></thead><tbody>';
+  Object.entries(byUser).sort((a, b) => b[1].n - a[1].n).forEach(([u, o]) => {
+    h += '<tr><td>' + esc(u) + '</td><td>' + o.n + '</td><td>' + o.logins + '</td><td>' + o.edits + '</td><td style="font-size:11.5px;">' + esc(new Date(o.last).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'})) + '</td></tr>';
+  });
+  return h + '</tbody></table></div></div>';
+}
 function auditV(){
   const f = S.audF || {};
   if (!S.aud && !S.audLoading) audLoad(false);
   const L = S.aud ? S.aud.list : [];
   const groups = [['','Everything'],['auth','Sign-ins'],['case','Matters'],['document','Files'],['approval','Approvals'],['claim_feed','Claim feed'],['integration_key','Keys'],['sso','Single sign-on'],['inbound','Email-in']];
   let h = '<div class="wrap" style="padding-top:18px;max-width:1000px;"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-end;"><div><div class="serif" style="font-size:28px;font-weight:700;letter-spacing:-.5px;">Activity log</div><div style="font-size:13px;color:var(--muted);margin-top:4px;max-width:600px;line-height:1.5;">Who did what in your account, newest first. It only shows your own account, and entries cannot be edited.</div></div><button class="btn btn-pri" onclick="audCsv()">Download CSV</button></div>';
+  h += auditUsageV(L);
   h += '<div style="text-align:right;margin-top:8px;"><button class="btn btn-out" onclick="downloadAuditCsv()">Download CSV</button></div>';
   h += '<div class="card" style="padding:12px 14px;margin:12px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;"><div><label class="lbl">What</label><select class="inp" onchange="audSet(\'action\',this.value)">'+groups.map(g => '<option value="'+g[0]+'"'+((f.action || '') === g[0] ? ' selected' : '')+'>'+g[1]+'</option>').join('')+'</select></div><div><label class="lbl">From</label><input type="date" class="inp" value="'+escAttr(f.from || '')+'" onchange="audSet(\'from\',this.value)"></div><div><label class="lbl">To</label><input type="date" class="inp" value="'+escAttr(f.to || '')+'" onchange="audSet(\'to\',this.value)"></div></div>';
   if (S.audErr) h += '<div class="alert-bad" style="margin-bottom:10px;">'+esc(S.audErr)+'</div>';
@@ -5619,6 +5641,7 @@ function firmMattersV(ms) {
       + '<div style="font-size:14px;font-weight:600;margin-top:2px;">' + esc(c.client) + '</div>'
       + '<div style="font-size:12px;color:var(--muted);margin-bottom:12px;">' + esc(c.carrier || '') + (c.litigationStage ? ' · ' + esc(c.litigationStage) : '') + '</div>'
       + firmBudgetV(c)
+      + firmAttnChipsHtml(c)
       + '<div style="font-size:12px;color:var(--muted);margin:12px 0;">' + open + ' open item' + (open === 1 ? '' : 's') + (pendingAuth ? ' · ' + pendingAuth + ' authority request pending' : '') + '</div>'
       + firmBtn('Open matter', "firmOpen('" + c.id + "','overview')", true),
       'margin-bottom:0;');
@@ -5719,6 +5742,36 @@ function firmDocsV(c) {
   return h;
 }
 
+/* Firm attention: built only from fields the firm already receives
+   (tasks, authority requests, budget, updates). */
+function firmAttnV(c){
+  const today = new Date().toISOString().slice(0,10), out = [];
+  const od = (c.tasks || []).filter(t => t && !t.done && t.due && String(t.due).slice(0,10) < today).length;
+  if (od) out.push(od + ' overdue task' + (od === 1 ? '' : 's'));
+  const pa = (c.authorityRequests || []).filter(a => a && a.status === 'Pending').length;
+  if (pa) out.push(pa + ' authority request' + (pa === 1 ? '' : 's') + ' pending');
+  const b = c.billing || {}, bud = Number(b.budget) || 0, bil = Number(b.totalBilled) || 0;
+  if (bud && bil >= bud * 0.85) out.push(bil >= bud ? 'Over budget' : 'Near budget');
+  const times = (c.updates || []).map(u => Date.parse(String(u.date).length <= 10 ? u.date + 'T00:00:00' : u.date)).filter(t => !isNaN(t));
+  if (times.length && (Date.now() - Math.max(...times)) / 864e5 >= 30) out.push('No update in 30+ days');
+  return out;
+}
+function firmAttnChipsHtml(c){
+  const r = firmAttnV(c);
+  return r.length ? '<div style="font-size:11.5px;color:#B42318;margin:-4px 0 10px;">' + r.map(esc).join(' · ') + '</div>' : '';
+}
+function firmAttentionV(ms){
+  const rows = ms.map(c => ({c, r: firmAttnV(c)})).filter(x => x.r.length);
+  const totals = ms.reduce((t, c) => { firmAttnV(c).forEach(x => { if (/overdue/.test(x)) t.od += parseInt(x, 10); if (/authority/.test(x)) t.pa += parseInt(x, 10); if (/budget/.test(x)) t.bud++; if (/No update/.test(x)) t.quiet++; }); return t; }, {od:0, pa:0, bud:0, quiet:0});
+  let inner = '<div style="font-weight:700;margin-bottom:6px;">Needs attention</div>';
+  inner += '<div style="font-size:12px;color:var(--muted);margin-bottom:10px;">' + rows.length + ' of ' + ms.length + ' matters · ' + totals.od + ' overdue task' + (totals.od === 1 ? '' : 's') + ' · ' + totals.pa + ' authority request' + (totals.pa === 1 ? '' : 's') + ' pending · ' + totals.bud + ' near or over budget · ' + totals.quiet + ' quiet 30+ days</div>';
+  if (!rows.length) return firmCard(inner + '<div style="color:var(--muted);font-size:13px;">Nothing needs attention right now.</div>');
+  rows.slice(0, 8).forEach(x => {
+    inner += '<div onclick="firmOpen(\'' + escAttr(x.c.id) + '\',\'overview\')" style="padding:8px 0;border-top:1px solid var(--line);cursor:pointer;font-size:13px;">'
+      + '<strong>' + esc(x.c.matterNo || '') + '</strong> · ' + esc(x.c.client || '') + '<div style="font-size:12px;color:#B42318;margin-top:2px;">' + x.r.map(esc).join(' · ') + '</div></div>';
+  });
+  return firmCard(inner);
+}
 function firmWorkspaceV() {
   if (!S.firmMatters && !S.firmLoading) loadFirm();
   let h = '<div style="max-width:1100px;margin:0 auto;padding:22px 20px 60px;">';
@@ -5739,7 +5792,7 @@ function firmWorkspaceV() {
   const tabs = [['today', 'Today'], ['matters', 'Matters'], ['calendar', 'Calendar']];
   const tab = S.firmTab || 'today';
   h += '<div style="display:flex;gap:6px;margin-bottom:18px;">' + tabs.map(([k, l]) => '<button onclick="st({firmTab:\'' + k + '\',firmMsg:null})" style="padding:9px 16px;border-radius:8px;border:1px solid var(--line);font-size:13px;font-weight:600;cursor:pointer;background:' + (tab === k ? 'var(--pri2)' : '#fff') + ';color:' + (tab === k ? '#fff' : 'var(--ink)') + ';">' + l + '</button>').join('') + '</div>';
-  if (tab === 'today') h += firmTodayV(ms);
+  if (tab === 'today') h += firmAttentionV(ms) + firmTodayV(ms);
   else if (tab === 'matters') h += firmMattersV(ms);
   else h += firmCard('<div style="font-weight:700;margin-bottom:10px;">Every date on your matters</div>' + ((S.firmCal || []).length ? (S.firmCal || []).map(x => '<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;"><div><b>' + esc(x.date) + '</b> · ' + esc(x.label) + '</div><div style="color:var(--muted);">' + esc(x.matter || '') + '</div></div>').join('') : '<div style="color:var(--muted);font-size:13px;">No dates on file yet.</div>') + '<div style="margin-top:12px;">' + firmBtn('Download calendar file (.ics)', 'firmDownloadIcs()', true) + '</div>');
   return h + '</div>';
