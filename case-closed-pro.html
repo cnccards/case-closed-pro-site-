@@ -3491,6 +3491,21 @@ function calEvents(){
 }
 function calShift(n){ const m = S.calMonth || td().slice(0,7); const d = new Date(Date.UTC(+m.slice(0,4), +m.slice(5,7) - 1 + n, 1)); st({calMonth:d.toISOString().slice(0,7), calDay:''}); }
 function calToggle(k){ const off = Object.assign({}, S.calOff || {}); if (off[k]) delete off[k]; else off[k] = 1; st({calOff:off}); }
+/* Next 14 days, grouped by the attorney on each matter. Real calendar events only. */
+function calNext14V(){
+  const today = td(), end = new Date(Date.now() + 14*864e5).toISOString().slice(0,10);
+  const byId = {}; CASES.forEach(c => { byId[c.id] = c; });
+  const ev = calEvents().filter(e => e.date >= today && e.date <= end);
+  if (!ev.length) return '<div class="card" style="padding:14px;margin-bottom:14px;"><div class="sh"><span>Next 14 days by attorney</span></div><div style="color:var(--muted);font-size:13px;">Nothing due in the next 14 days.</div></div>';
+  const g = {};
+  ev.forEach(e => { const a = (byId[e.caseId] && byId[e.caseId].attorney) || 'No attorney'; const o = g[a] = g[a] || {n:0, next:null, kinds:{}}; o.n++; if (!o.next || e.date < o.next) o.next = e.date; o.kinds[e.kind] = (o.kinds[e.kind]||0)+1; });
+  let h = '<div class="card" style="padding:14px 16px;margin-bottom:14px;"><div class="sh"><span>Next 14 days by attorney</span></div>';
+  h += '<div style="overflow-x:auto;"><table><thead><tr><th>Attorney</th><th>Items due</th><th>Next date</th><th>What</th></tr></thead><tbody>';
+  Object.entries(g).sort((a,b) => b[1].n - a[1].n).forEach(([a,o]) => {
+    h += '<tr><td>'+esc(a)+'</td><td>'+o.n+'</td><td style="font-size:11.5px;">'+esc(o.next)+'</td><td style="font-size:11.5px;">'+Object.entries(o.kinds).map(([k,n]) => esc(k)+' '+n).join(' · ')+'</td></tr>';
+  });
+  return h + '</tbody></table></div></div>';
+}
 function calendarV(){
   const month = S.calMonth || td().slice(0,7), y = +month.slice(0,4), mo = +month.slice(5,7) - 1, today = td();
   const off = S.calOff || {}, evs = calEvents().filter(e => !off[e.kind]);
@@ -3500,6 +3515,7 @@ function calendarV(){
   let h = '<div class="wrap"><div class="hero"><div class="hero-l"><div class="hero-eyebrow">Calendar</div><h1 class="hero-title">Deadlines and court dates</h1><p class="hero-sub">Every time-limit demand, statute, trial, mediation, answer, task and next step across your matters. Click an item to open the matter, or use Notes to see its activity.</p></div></div>';
   h += '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 10px;"><button class="btn btn-out" onclick="calShift(-1)">‹ Previous</button><div class="serif" style="font-size:20px;font-weight:700;min-width:170px;text-align:center;">'+names[mo]+' '+y+'</div><button class="btn btn-out" onclick="calShift(1)">Next ›</button><button class="btn btn-out" onclick="st({calMonth:\'\',calDay:\'\'})">Today</button><span style="flex:1"></span><button class="btn btn-out" onclick="exportAllIcs()">Export to calendar (.ics)</button></div>';
   h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">' + Object.keys(CAL_KINDS).map(k => '<span class="pill'+(off[k]?'':' on')+'" style="cursor:pointer;" onclick="calToggle(\''+k+'\')"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+CAL_KINDS[k][0]+';margin-right:5px;"></span>'+esc(CAL_KINDS[k][1])+'</span>').join('') + '</div>';
+  h += calNext14V();
   h += '<div class="card" style="padding:0;overflow-x:auto;"><div style="display:grid;grid-template-columns:repeat(7,minmax(96px,1fr));min-width:700px;">';
   ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d => { h += '<div style="padding:7px 8px;font-size:11px;font-weight:700;color:var(--muted);background:var(--surf2);border-bottom:1px solid var(--line);">'+d+'</div>'; });
   for (let i = 0; i < startDow; i++) h += '<div style="background:var(--surf2);border-bottom:1px solid var(--surf3);border-right:1px solid var(--surf3);min-height:92px;"></div>';
@@ -4497,6 +4513,15 @@ async function apvSave(){
   try { await apiFetch('/api/org-settings/approval_policy', {method:'PUT', body:JSON.stringify({value:p})}); S.apvMsg = p.enabled ? 'Saved. Approval rules are on.' : 'Saved. Approval rules are off, so nothing is blocked.'; S.apvPol = null; await apvLoad(true); render(); }
   catch (e) { S.apvMsg = e.message; render(); }
 }
+/* Approval ageing: how long pending requests have waited, from recorded request dates. */
+function apvAgeLineV(pend){
+  const now = Date.now(); let oldest = 0, over3 = 0, undated = 0;
+  pend.forEach(r => { const raw = r.a.requestedAt || r.a.date; const t = raw ? Date.parse(String(raw).length <= 10 ? raw+'T00:00:00' : raw) : NaN; if (isNaN(t)) { undated++; return; } const d = Math.floor((now - t) / 864e5); oldest = Math.max(oldest, d); if (d > 3) over3++; });
+  if (!pend.length) return '';
+  let txt = 'Oldest request waiting: '+oldest+' day'+(oldest===1?'':'s')+' · '+over3+' waiting more than 3 days';
+  if (undated) txt += ' · '+undated+' with no request date recorded';
+  return '<div style="font-size:12px;color:'+(over3?'var(--red)':'var(--muted)')+';margin:6px 0 0;">'+txt+'</div>';
+}
 function apvV(){
   apvLoad();
   const {pend, done} = apvRows(), pol = apvPolicy(), me = apvMe();
@@ -4506,6 +4531,7 @@ function apvV(){
   if (S.apvMsg) { h += '<div class="alert-good" style="margin-top:10px;">'+esc(S.apvMsg)+'</div>'; S.apvMsg = ''; }
   if (S.apvForm) h += '<div class="card" style="padding:12px 14px;margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;align-items:end;"><div><label class="lbl">Matter</label><select id="apvCase" class="inp"><option value="">Choose…</option>'+CASES.filter(c => c.status !== 'Closed').map(c => '<option value="'+escAttr(c.id)+'">'+esc((c.matterNo || c.id)+' '+(c.client || ''))+'</option>').join('')+'</select></div><div><label class="lbl">New reserve</label><input id="apvTo" type="number" class="inp"></div><div style="grid-column:span 2;"><label class="lbl">Reason</label><input id="apvWhy" class="inp"></div><button class="btn btn-pri" onclick="apvNewReserve()">Send for approval</button></div>';
   h += '<div style="font-weight:800;font-size:15px;margin:18px 0 6px;">Waiting for a decision ('+pend.length+')</div>';
+  h += apvAgeLineV(pend);
   if (!pend.length) h += '<div class="card" style="padding:14px;color:var(--muted);font-size:13px;">Nothing is waiting.</div>';
   pend.forEach(r => { const lv = apvLevelFor(Number(r.amt) || 0), mine = r.a.requestedBy && r.a.requestedBy.toLowerCase() === me && pol.blockSelfApproval !== false && pol.enabled;
     h += '<div class="card" style="padding:10px 14px;margin-bottom:7px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><div style="flex:1;min-width:220px;cursor:pointer;" onclick="stCase(\''+escAttr(r.c.id)+'\',\''+(r.kind === 'reserve' ? 'insurance' : r.kind === 'budget' ? 'billing' : 'closing')+'\')"><div style="font-weight:800;font-size:15px;">'+fM(r.amt)+' <span style="font-size:12px;font-weight:600;color:var(--muted);">'+(r.kind === 'reserve' ? 'reserve (now '+fM(r.a.from)+')' : r.kind === 'budget' ? 'revised defense budget (now '+fM(r.a.from)+')' : 'settlement authority')+'</span></div><div style="font-size:12.5px;">'+esc((r.c.matterNo || r.c.id)+' · '+(r.c.client || ''))+'</div><div style="font-size:11.5px;color:var(--muted);">Asked by '+who(r)+' on '+esc(String(r.a.requestedAt || r.a.date || '').slice(0,10))+(r.a.justification ? ' · '+esc(r.a.justification) : '')+(pol.enabled && lv ? ' · needs '+esc(lv.name)+(lv.approvers && lv.approvers.length ? ' ('+lv.approvers.map(esc).join(', ')+')' : '') : '')+'</div></div>'
@@ -15911,7 +15937,7 @@ function cdStaleV(open){
 function ws(){
   const c = gc(); if (!c) return '';
   const tabGroups = [
-    { label:'Matter Info', tabs:[['overview','Overview'],['claimfacts','Claim Facts'],['court','Court'],['insurance','Insurance'],['dates','Key Dates']] },
+    { label:'Matter Info', tabs:[['overview','Overview'],['timeline','Timeline'],['claimfacts','Claim Facts'],['court','Court'],['insurance','Insurance'],['dates','Key Dates']] },
     { label:'Financials', tabs:[['exposure','Exposure'],['billing','Billing']] },
     { label:'Evidence', tabs:[['evidence','Evidence'],['experts','Experts']] },
     { label:'Resolution', tabs:[['demands','Time-Limit Demands'],['counsel','Counsel Desk'],['settlement','Settlement'],['closing','Closing & Handoff']] },
@@ -15955,6 +15981,7 @@ function ws(){
   else if (S.tab === 'evidence') h += tabEvidence(c);
   else if (S.tab === 'experts') h += tabExperts(c);
   else if (S.tab === 'settlement') h += tabSettlement(c);
+  else if (S.tab === 'timeline') h += tabTimeline(c);
   else if (S.tab === 'closing') h += tabClosing(c);
   else if (S.tab === 'billing') h += tabBilling(c);
   else if (S.tab === 'tasks') h += tabTasks(c);
@@ -16386,6 +16413,36 @@ function trendHtml(){
   return h + '</tbody></table>';
 }
 
+/* ── Matter timeline: one dated history, built only from recorded dates ── */
+function timelineEvents(c){
+  const out = [];
+  const push = (when, kind, text, who) => { if (!when) return; const d = new Date(String(when).length <= 10 ? String(when)+'T00:00:00' : when); if (isNaN(d)) return; out.push({t:d.getTime(), date:d.toLocaleDateString([], {month:'short', day:'numeric', year:'numeric'}), kind, text, who:who||''}); };
+  if (c.filed) push(c.filed, 'Filed', 'Suit filed');
+  (c.updates || []).forEach(u => push(u.date, u.type || 'Update', u.text || '', u.author));
+  demandsOf(c).filter(Boolean).forEach(d => {
+    if (d.receivedDate) push(d.receivedDate, 'Demand', 'Time-limit demand received');
+    if (demandEff(d)) push(demandEff(d), 'Demand due', 'Time-limit demand deadline');
+    if (d.respondedDate) push(d.respondedDate, 'Demand answered', 'Response sent');
+  });
+  [['authorityRequests','Authority'],['reserveRequests','Reserve'],['budgetRequests','Budget']].forEach(([k,label]) => {
+    (c[k] || []).forEach(a => {
+      if (a.requestedAt || a.date) push(a.requestedAt || a.date, label+' request', (a.status||'Requested'), a.requestedByName || a.requestedBy);
+      if (a.approvedAt || a.approvedDate) push(a.approvedAt || a.approvedDate, label+' approved', 'Approved', a.approvedByName || a.approvedBy);
+    });
+  });
+  const hist = window._closeHist && window._closeHist[c.id];
+  if (hist && hist.events) hist.events.forEach(e => push(e.at, e.event === 'opened' ? 'Closing issue opened' : 'Closing issue resolved', e.issue));
+  return out.sort((a,b) => b.t - a.t);
+}
+function tabTimeline(c){
+  const ev = timelineEvents(c);
+  let h = '<div class="sh"><span>Matter timeline</span></div>';
+  h += '<div style="font-size:11.5px;color:var(--muted);margin-bottom:10px;">Built from recorded dates only. Items without a date are not shown.</div>';
+  if (!ev.length) return h + '<div style="color:var(--muted);font-size:13px;">No dated activity recorded for this matter yet.</div>';
+  h += '<table><thead><tr><th>Date</th><th>Type</th><th>Detail</th><th>By</th></tr></thead><tbody>';
+  ev.slice(0, 200).forEach(e => { h += '<tr><td style="font-size:11.5px;white-space:nowrap;">'+esc(e.date)+'</td><td style="font-size:11.5px;font-weight:700;">'+esc(e.kind)+'</td><td style="font-size:12px;">'+esc(e.text)+'</td><td style="font-size:11.5px;">'+esc(e.who)+'</td></tr>'; });
+  return h + '</tbody></table>' + (ev.length > 200 ? '<div style="font-size:11.5px;color:var(--muted);margin-top:6px;">Showing the newest 200 of '+ev.length+'.</div>' : '');
+}
 function tabClosing(c){
   const cl = c.closing;
   const readiness = closingReadiness(c);
