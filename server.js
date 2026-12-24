@@ -4130,6 +4130,63 @@ app.post('/api/cases/:id/documents', docGate, express.raw({ type: () => true, li
   await audit(req.orgId, req.user?.sub, 'document.upload', 'case', req.params.id, { name: v.name, bytes: buf.length }, req.ip);
   res.status(201).json({ ok: true, id: r.rows[0].id });
 });
+/* ── Closing package bundle (zip) ─────────────────────────────────
+   Uses only Node's built-in zlib, so no new packages are needed. */
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[n] = c >>> 0; } return t; })();
+function crc32buf(buf){ let c = 0xFFFFFFFF; for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function buildZip(entries){
+  const now = new Date();
+  const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | Math.floor(now.getSeconds() / 2);
+  const dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+  const locals = [], centrals = []; let offset = 0;
+  for (const e of entries) {
+    const name = Buffer.from(e.name, 'utf8');
+    const raw = e.data, comp = zlib.deflateRawSync(raw), crc = crc32buf(raw);
+    const lh = Buffer.alloc(30);
+    lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(20, 4); lh.writeUInt16LE(0x0800, 6); lh.writeUInt16LE(8, 8);
+    lh.writeUInt16LE(dosTime, 10); lh.writeUInt16LE(dosDate, 12); lh.writeUInt32LE(crc, 14);
+    lh.writeUInt32LE(comp.length, 18); lh.writeUInt32LE(raw.length, 22); lh.writeUInt16LE(name.length, 26); lh.writeUInt16LE(0, 28);
+    locals.push(lh, name, comp);
+    const ch = Buffer.alloc(46);
+    ch.writeUInt32LE(0x02014b50, 0); ch.writeUInt16LE(20, 4); ch.writeUInt16LE(20, 6); ch.writeUInt16LE(0x0800, 8); ch.writeUInt16LE(8, 10);
+    ch.writeUInt16LE(dosTime, 12); ch.writeUInt16LE(dosDate, 14); ch.writeUInt32LE(crc, 16);
+    ch.writeUInt32LE(comp.length, 20); ch.writeUInt32LE(raw.length, 24); ch.writeUInt16LE(name.length, 28);
+    ch.writeUInt32LE(offset, 42);
+    centrals.push(ch, name);
+    offset += 30 + name.length + comp.length;
+  }
+  const cd = Buffer.concat(centrals);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(entries.length, 8); end.writeUInt16LE(entries.length, 10);
+  end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...locals, cd, end]);
+}
+app.get('/api/cases/:id/closing-package.zip', docGate, async (req, res) => {
+  if (!(await docCaseOk(req, req.params.id))) return res.status(404).json({ error: 'Case not found' });
+  const r = await req.db.query(`SELECT id, name, size_bytes, doc_type, content, uploaded_by_name, created_at FROM case_documents
+    WHERE org_id = $1 AND case_id = $2 ORDER BY created_at`, [req.orgId, req.params.id]);
+  const rx = /release|dismissal|authority|lien|settlement|invoice|w-?9|agreement|satisfaction/i;
+  const docs = r.rows.filter(d => CLOSING_DOC_TYPES.has(String(d.doc_type).toLowerCase()) || rx.test(String(d.name)));
+  if (!docs.length) return res.status(404).json({ error: 'No closing documents are on file for this matter yet.' });
+  const total = docs.reduce((sum, d) => sum + Number(d.size_bytes || 0), 0);
+  if (total > 60 * 1024 * 1024) return res.status(413).json({ error: 'The closing files are larger than 60 MB. Download them one at a time from the Documents tab.' });
+  const safe = v => String(v).replace(/[\\/:*?"<>|\r\n]+/g, '_').slice(0, 150);
+  const used = new Set(), entries = [], manifest = ['File,Type,Added,Uploaded by'];
+  docs.forEach((d, i) => {
+    let name = String(i + 1).padStart(2, '0') + ' - ' + safe(d.name);
+    while (used.has(name)) name = 'copy ' + name;
+    used.add(name);
+    entries.push({ name, data: d.content });
+    manifest.push([name, d.doc_type, new Date(d.created_at).toISOString().slice(0, 10), d.uploaded_by_name || ''].map(v => '"' + String(v).replace(/"/g, '""') + '"').join(','));
+    req.db.query(`INSERT INTO case_document_views (org_id, document_id, user_id, user_name, action) VALUES ($1,$2,$3,$4,$5)`,
+      [req.orgId, d.id, req.user?.sub || null, userLabel(req), 'package']).catch(() => {});
+  });
+  entries.push({ name: 'manifest.csv', data: Buffer.from(manifest.join('\r\n'), 'utf8') });
+  const zip = buildZip(entries);
+  audit(req.orgId, req.user?.sub, 'document.package_download', 'case', req.params.id, { files: docs.length, bytes: total }, req.ip).catch(() => {});
+  res.set({ 'Content-Type': 'application/zip', 'Content-Disposition': 'attachment; filename="closing-package.zip"' }).send(zip);
+});
+
 app.get('/api/documents/:docId/download', docGate, async (req, res) => {
   if (!/^[0-9a-f-]{36}$/i.test(req.params.docId)) return res.status(400).json({ error: 'Bad id' });
   const r = await req.db.query('SELECT id, case_id, name, mime, content FROM case_documents WHERE id = $1 AND org_id = $2', [req.params.docId, req.orgId]);
