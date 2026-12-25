@@ -2403,13 +2403,24 @@ function st(u){
 }
 /* Screen readers need a name for every field. After each render, fields with no
    label get their placeholder or name as an accessible name. */
+/* The visible label is the text just before the field in the same box. Select
+   options are skipped, since they are part of the field itself. */
+function labelBeforeField(el){
+  var holder = el.parentElement, txt = '';
+  if (!holder) return '';
+  for (var n = holder.firstChild; n && n !== el; n = n.nextSibling) {
+    if (n.nodeType === 3) txt += n.textContent;
+    else if (n.nodeType === 1 && !/^(SELECT|INPUT|TEXTAREA)$/.test(n.tagName)) txt += n.textContent;
+  }
+  return txt.replace(/\s+/g, ' ').trim().slice(0, 60);
+}
 document.addEventListener('DOMContentLoaded', function(){
   var app = document.getElementById('app');
   if (!app || !window.MutationObserver) return;
   new MutationObserver(function(){
     app.querySelectorAll('input:not([aria-label]),select:not([aria-label]),textarea:not([aria-label])').forEach(function(el){
       if (el.type === 'hidden' || (el.labels && el.labels.length)) return;
-      el.setAttribute('aria-label', el.placeholder || el.name || el.id || 'Field');
+      el.setAttribute('aria-label', labelBeforeField(el) || el.placeholder || el.name || el.id || 'Field');
     });
   }).observe(app, {childList: true, subtree: true});
 });
@@ -6279,6 +6290,7 @@ function saveDemandPanel(){
   const p = S.dmPanel; if (!p) return;
   const {c, d} = demandFind(p.caseId, p.id); if (!c || !d) return;
   const date = demandVal('dpDate') || demandToday(), note = demandVal('dpNote');
+  if (date > demandToday()) { st({dmError:'The date cannot be later than today. Record it on the day the answer arrived.'}); return; }
   if (p.mode === 'response') {
     const status = demandVal('dpStatus');
     if (!['accepted','rejected','countered','withdrawn'].includes(status)) { st({dmError:'Choose how the demand was answered.'}); return; }
@@ -18174,6 +18186,19 @@ function submitCase(){
   
   if (!clientName) {
     alert('Please enter a Client/Insured name');
+    return;
+  }
+
+  /* Amounts must be real money amounts; the filed date must be a real date, not in the future. */
+  const _money = parseFloat(getFieldValue(valueLabel) || window._nV || 0) || 0;
+  const _reserve = parseFloat(window._nR || 0) || 0;
+  if (_money < 0 || _reserve < 0 || _money > 1e10 || _reserve > 1e10) {
+    alert('Matter value and reserve must be between $0 and $10 billion.');
+    return;
+  }
+  const _filedIn = window._nF || td();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(_filedIn) || isNaN(new Date(_filedIn + 'T00:00:00').getTime()) || _filedIn > td()) {
+    alert('The filed date must be a real date, and cannot be after today.');
     return;
   }
   
