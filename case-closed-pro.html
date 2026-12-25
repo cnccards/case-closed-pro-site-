@@ -3,6 +3,10 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta name="theme-color" content="#0B1E3A"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230B1E3A'/><path d='M16 6 L24 10 V16 C24 21 20.5 24.5 16 26 C11.5 24.5 8 21 8 16 V10 Z' fill='%23C9A227'/></svg>"/>
 <title>Case Closed — Carrier-Grade Litigation Intelligence</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 
@@ -685,8 +689,12 @@ label{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacin
 .cc-toast button{background:transparent;border:none;color:#F5D98B;font-weight:800;font-size:13px;cursor:pointer;padding:0 2px;flex:0 0 auto;min-height:24px;}
 @media (max-width:760px){ #ccToastWrap{bottom:calc(12px + env(safe-area-inset-bottom));} }
 
+/* ── Keyboard focus ────────────────────────────────────── */
+:focus-visible{outline:2px solid #2563EB;outline-offset:2px;}
+
 /* ── Print ─────────────────────────────────────────────── */
 @media print{
+  .app-sidebar,.app-menu-btn,.app-side-bg,#ccToastWrap{display:none !important;}
   body{background:#fff;}
   nav,.role-tab,.btn,.exec-subnav,[class*="btn-"],.no-print,.legal-footer{display:none !important;}
   .wrap{max-width:100%;padding:0;}
@@ -1275,7 +1283,7 @@ const REPORT_TEMPLATES = [
 ];
 
 /* ── HELPERS ───────────────────────────────────────────────── */
-const fM = v => '$' + Number(v||0).toLocaleString();
+const fM = v => { const n = Number(v||0); return (n < 0 ? '-' : '') + '$' + Math.abs(n).toLocaleString(); };
 const fV = v => !v && v!==0 ? '—' : (v >= 1e6 ? '$' + (v/1e6).toFixed(1) + 'M' : v >= 1000 ? '$' + (v/1000).toFixed(0) + 'K' : '$' + v);
 /* Billed vs. paid can go negative (retainer, overpayment, or — in this
    demo — synthetic data landing paid > billed for a given case). A literal
@@ -2369,7 +2377,30 @@ const sc = c => {
   if (i >= 0) CASES[i] = c;
   syncCaseToApi(c);
 };
-function st(u){ Object.assign(S, u); render(); }
+function st(u){
+  var key = function(){ return (S.role||'')+'|'+(S.caseId||'')+'|'+(S.tab||'')+'|'+(S.reportId||''); };
+  var before = key();
+  /* Re-rendering replaces every field, so remember the one being typed in,
+     and put focus and the cursor back after the screen is redrawn. */
+  var ae = document.activeElement, keep = null;
+  if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') && ae.type !== 'checkbox' && ae.type !== 'radio') {
+    var cls = (ae.className || '').toString().split(' ')[0];
+    keep = {tag: ae.tagName, id: ae.id, cls: cls, s: ae.selectionStart, e: ae.selectionEnd,
+            idx: Array.prototype.indexOf.call(document.querySelectorAll(ae.tagName + (cls ? '.' + cls : '')), ae)};
+  }
+  Object.assign(S, u); render();
+  if (key() !== before) window.scrollTo({top: 0, left: 0, behavior: 'instant'});
+  if (S.role && S.isAuthenticated !== false) {
+    var lbl = document.querySelector('.app-sidebar nav button.on, .app-sidebar nav button.active');
+    var name = lbl ? lbl.innerText.replace(/[^\w\s&\-/]/g,' ').replace(/\s+/g,' ').trim() : '';
+    document.title = (name ? name + ' · ' : '') + 'Case Closed';
+  }
+  if (keep) {
+    var n = keep.id ? document.getElementById(keep.id) : null;
+    if (!n) n = document.querySelectorAll(keep.tag + (keep.cls ? '.' + keep.cls : ''))[keep.idx] || null;
+    if (n && typeof n.focus === 'function') { n.focus(); try { n.setSelectionRange(keep.s, keep.e); } catch (_) {} }
+  }
+}
 /* Screen readers need a name for every field. After each render, fields with no
    label get their placeholder or name as an accessible name. */
 document.addEventListener('DOMContentLoaded', function(){
@@ -2399,6 +2430,7 @@ window.alert = function(msg){
 /* Escape closes the window on top: its own × button, if it has one. */
 document.addEventListener('keydown', function(e){
   if (e.key !== 'Escape') return;
+  if (document.querySelector('.app-sidebar.open') && !document.querySelector('.modal')) { st({sideOpen:false}); return; }
   var x = document.querySelector('.modal .modal-h .x') || document.querySelector('.modal .x');
   if (x) { e.preventDefault(); x.click(); }
 });
@@ -2496,7 +2528,7 @@ function globalSearchBox(){
   const q = S.globalSearchQuery || '';
   const matches = globalSearchMatches(q);
   let h = '<div class="gsearch-wrap">';
-  h += '<input class="gsearch-input" type="text" placeholder="Search matter #, client, attorney, carrier…" value="'+escAttr(q)+'" '+
+  h += '<input class="gsearch-input" type="search" enterkeyhint="search" autocomplete="off" aria-label="Search matters" placeholder="Search matter #, client, attorney, carrier…" value="'+escAttr(q)+'" '+
     'oninput="st({globalSearchQuery:this.value})" '+
     'onkeydown="if(event.key===\'Escape\'){st({globalSearchQuery:\'\'});this.blur();} else if(event.key===\'Enter\'){const m=globalSearchMatches(this.value); if(m.length) jumpFromSearch(m[0].id);}"/>';
   if (q.trim().length > 0) {
@@ -4913,13 +4945,13 @@ function hdr(){
       '</div>'+
       '<nav style="padding:12px 10px;display:flex;flex-direction:column;gap:2px;flex:1;overflow-y:auto;">'+sidebarNav+'</nav>'+
       '<div style="padding:12px 14px 16px;border-top:1px solid rgba(255,255,255,.08);font-size:12px;color:rgba(255,255,255,.5);">'+
-        '<button onclick="st({showAdd:true})" class="btn btn-gold" style="width:100%;justify-content:center;margin-bottom:10px;">+ New Matter</button>'+
+        '<button onclick="st({showAdd:true,sideOpen:false})" class="btn btn-gold" style="width:100%;justify-content:center;margin-bottom:10px;">+ New Matter</button>'+
         userMenuHtml()+
       '</div>'+
     '</aside>'+
     '<div style="flex:1;min-width:0;">'+
       '<div style="background:#fff;border-bottom:1px solid var(--line);padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:8px;">'+
-        '<button class="app-menu-btn" onclick="st({sideOpen:!S.sideOpen})" aria-label="Open menu">☰</button>'+
+        '<button class="app-menu-btn" onclick="st({sideOpen:!S.sideOpen})" aria-label="'+(S.sideOpen?'Close menu':'Open menu')+'" aria-expanded="'+(S.sideOpen?'true':'false')+'">☰</button>'+
         globalSearchBox()+
         '<div style="display:flex;align-items:center;gap:10px;">'+notifBellHtml()+'</div>'+
       '</div>'+
@@ -8115,7 +8147,7 @@ function revListV(all){
 /* ── From a reviewed bill to a payable ──
    The payable is for what the review leaves owing: billed, less accepted reductions, plus anything restored on
    appeal. The bill keeps the link so Payables can show it was reviewed and how much was cut. */
-const fMc = n => '$' + Number(n || 0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+const fMc = n => { const v = Number(n || 0); return (v < 0 ? '-' : '') + '$' + Math.abs(v).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}); };
 function revPayableAmount(rv){ const t = revTotals(rv); return r2(t.billed - t.acc + t.restored); }
 function revPayableBlock(rv){
   const t = revTotals(rv);
