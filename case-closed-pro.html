@@ -7,20 +7,25 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 
 <!-- BLOCKER 7: Monitoring with Sentry (Error Tracking) -->
-<script>
-  Sentry.init({
-    dsn: "https://key@sentry.io/project",
-    environment: "production",
-    tracesSampleRate: 0.1,
-    beforeSend(event) {
-      // Don't send demo data errors
-      if (window.location.search.includes('demo=1')) return null;
-      return event;
-    }
-  });
-</script>
 <script src="https://browser.sentry-cdn.com/latest/bundle.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+  // Error reporting starts only when a real DSN is set. The placeholder below
+  // is not a real project, so reporting stays off until it is replaced.
+  (function(){
+    var DSN = "https://key@sentry.io/project";
+    if (!window.Sentry || DSN.indexOf("key@") !== -1) return;
+    Sentry.init({
+      dsn: DSN,
+      environment: "production",
+      tracesSampleRate: 0.1,
+      beforeSend: function(event) {
+        // Don't send demo data errors
+        if (window.location.search.indexOf('demo=1') !== -1) return null;
+        return event;
+      }
+    });
+  })();
+</script>
 <script>
   // Points the app at the real backend on Render — this is what
   // switches everything from demo mode to real logins, real data.
@@ -643,6 +648,42 @@ label{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacin
   .gsearch-input{font-size:13.5px;padding:10px 13px 10px 34px;}
   .notif-panel{position:fixed !important;left:12px !important;right:12px !important;top:56px !important;width:auto !important;max-width:none !important;}
 }
+
+/* ── Phone layout ──────────────────────────────────────── */
+.app-menu-btn{display:none;border:1px solid var(--line);background:#fff;border-radius:9px;width:40px;height:40px;font-size:18px;cursor:pointer;flex:0 0 auto;align-items:center;justify-content:center;}
+.app-side-bg{display:none;}
+@media (max-width:760px){
+  .app-menu-btn{display:inline-flex;}
+  .app-sidebar{position:fixed !important;left:0;top:0;bottom:0;height:100vh;width:260px !important;min-width:0 !important;transform:translateX(-105%);transition:transform .2s ease;z-index:400;box-shadow:4px 0 24px rgba(0,0,0,.25);}
+  .app-sidebar.open{transform:none;}
+  .app-sidebar{height:100dvh !important;}
+  .app-sidebar > div:last-child{padding-bottom:calc(16px + env(safe-area-inset-bottom)) !important;}
+  body:has(.app-sidebar.open){overflow:hidden;}
+  .modal{max-height:96dvh;}
+  .app-side-bg{display:block;position:fixed;inset:0;background:rgba(7,16,24,.45);z-index:390;}
+  #main-content{padding:12px !important;}
+  #ct{min-width:0;}
+  .legal-footer button,.legal-footer a{min-height:36px;display:inline-flex;align-items:center;padding:0 4px;}
+  /* Tap targets: at least 36px tall on phones */
+  #main-content button,#main-content select{min-height:36px;}
+  #main-content input[type=checkbox],#main-content input[type=radio]{width:20px;height:20px;}
+  /* Text set smaller than 11px inline is raised to 11px on phones, for readability */
+  [style*="font-size:8.5px"],[style*="font-size:9px"],[style*="font-size:9.5px"],[style*="font-size:10px"],[style*="font-size:10.5px"]{font-size:11px !important;}
+  /* iPhones zoom the page when a field is under 16px, so fields are 16px here */
+  input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px !important;}
+  #main-content select,#main-content input,#main-content textarea{min-width:0 !important;max-width:100%;}
+  .attn-banner div[style*="min-width"]{min-width:0 !important;}
+  .attn-banner .btn{white-space:normal !important;}
+  #ct{width:100%;box-sizing:border-box;}
+  #ct > div{max-width:100% !important;min-width:0;box-sizing:border-box;}
+  #ct > div[style*="padding:18px 22px"]{padding:10px 0 !important;}
+}
+
+/* ── In-app messages (replace browser alerts) ─────────── */
+#ccToastWrap{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:900;display:flex;flex-direction:column;gap:8px;width:min(92vw,460px);pointer-events:none;}
+.cc-toast{pointer-events:auto;background:#0B1E3A;color:#fff;border-radius:11px;padding:12px 14px 12px 16px;font-size:13.5px;line-height:1.45;box-shadow:0 10px 30px rgba(0,0,0,.25);white-space:pre-line;display:flex;gap:12px;align-items:flex-start;}
+.cc-toast button{background:transparent;border:none;color:#F5D98B;font-weight:800;font-size:13px;cursor:pointer;padding:0 2px;flex:0 0 auto;min-height:24px;}
+@media (max-width:760px){ #ccToastWrap{bottom:calc(12px + env(safe-area-inset-bottom));} }
 
 /* ── Print ─────────────────────────────────────────────── */
 @media print{
@@ -2329,6 +2370,38 @@ const sc = c => {
   syncCaseToApi(c);
 };
 function st(u){ Object.assign(S, u); render(); }
+/* Screen readers need a name for every field. After each render, fields with no
+   label get their placeholder or name as an accessible name. */
+document.addEventListener('DOMContentLoaded', function(){
+  var app = document.getElementById('app');
+  if (!app || !window.MutationObserver) return;
+  new MutationObserver(function(){
+    app.querySelectorAll('input:not([aria-label]),select:not([aria-label]),textarea:not([aria-label])').forEach(function(el){
+      if (el.type === 'hidden' || (el.labels && el.labels.length)) return;
+      el.setAttribute('aria-label', el.placeholder || el.name || el.id || 'Field');
+    });
+  }).observe(app, {childList: true, subtree: true});
+});
+/* Browser alerts are replaced by a message at the bottom of the screen. It does
+   not block the page, and it clears itself after a few seconds. confirm() is kept
+   for actions that need a yes or no. */
+window.alert = function(msg){
+  var wrap = document.getElementById('ccToastWrap');
+  if (!wrap) { wrap = document.createElement('div'); wrap.id = 'ccToastWrap'; wrap.setAttribute('role','status'); wrap.setAttribute('aria-live','polite'); document.body.appendChild(wrap); }
+  var t = document.createElement('div'); t.className = 'cc-toast';
+  var span = document.createElement('span'); span.style.flex = '1'; span.textContent = String(msg);
+  var ok = document.createElement('button'); ok.type = 'button'; ok.textContent = 'OK';
+  var gone = function(){ if (t.parentNode) t.parentNode.removeChild(t); };
+  ok.onclick = gone; t.appendChild(span); t.appendChild(ok); wrap.appendChild(t);
+  while (wrap.children.length > 3) wrap.removeChild(wrap.firstChild);
+  setTimeout(gone, 6000);
+};
+/* Escape closes the window on top: its own × button, if it has one. */
+document.addEventListener('keydown', function(e){
+  if (e.key !== 'Escape') return;
+  var x = document.querySelector('.modal .modal-h .x') || document.querySelector('.modal .x');
+  if (x) { e.preventDefault(); x.click(); }
+});
 function stCase(id, tab){ st({caseId:id, tab:tab||'overview', aiText:'', aiLoad:false, closingSummary:''}); }
 function jumpFromSearch(id){ st({caseId:id, tab:'overview', aiText:'', aiLoad:false, closingSummary:'', globalSearchQuery:''}); }
 /* Deadline notifications: SOL Watch used to be a static list buried on
@@ -2609,11 +2682,6 @@ function verifyResultBannerV(){
    ═══════════════════════════════════════════════════════════════════════ */
 
 /* BLOCKER 2: Password Reset */
-function showForgotPassword() {
-  const email = prompt('Enter your email address:');
-  if (!email) return;
-  alert('Password reset email would be sent to: ' + email + '\n\nThis will be implemented via Firebase auth.');
-}
 
 /* BLOCKER 5: Team Invitations Modal */
 function teamInviteModalV() {
@@ -3220,7 +3288,7 @@ function carrierLoginV() {
   });
   h += '</select></div>';
   h += '<button onclick="carrierLogin()" class="btn btn-pri" style="width:100%;margin-top:18px;">Sign in</button>';
-  h += '<div style="font-size:var(--fs-meta);color:var(--muted);margin-top:16px;line-height:1.5;">Demo: choose any company to see sample data. Need access? Contact your Case Closed account manager.</div>';
+  h += '<div style="font-size:var(--fs-meta);color:var(--muted);margin-top:16px;line-height:1.5;">Demo: choose any company to see sample data. Questions? Email sales@cclosed.com.</div>';
   h += '</div></div></div>';
   return h;
 }
@@ -4808,7 +4876,7 @@ function hdr(){
   groups.forEach(g => { g.items = g.items.filter(it => userTier() !== 'member' || MEMBER_PAGES.indexOf(it[0]) >= 0); });
   const visGroups = groups.filter(g => g.items.length);
   const btn = ([r, l]) =>
-    '<button onclick="'+(r==='admin' ? 'goToAdmin()' : r==='scorecard' ? "st({role:'scorecard',caseId:null,scorecardDetail:null,showWelcome:false})" : "st({role:'"+r+"',caseId:null,showWelcome:false})")+'" class="role-tab'+((S.role===r||(r==='billing'&&(S.role==='review'||S.role==='payables'))||(r==='calendar'&&S.role==='diary'))?' on':'')+(r==='admin'?' admin-tab':'')+(r==='premium'?' premium-tab':'')+'">'+l+(r==='litigation'?attnBadgeV():'')+(r==='demands'?demandBadgeV():'')+'</button>';
+    '<button onclick="'+(r==='admin' ? 'goToAdmin()' : r==='scorecard' ? "st({sideOpen:false,role:'scorecard',caseId:null,scorecardDetail:null,showWelcome:false})" : "st({role:'"+r+"',caseId:null,showWelcome:false})")+'" class="role-tab'+((S.role===r||(r==='billing'&&(S.role==='review'||S.role==='payables'))||(r==='calendar'&&S.role==='diary'))?' on':'')+(r==='admin'?' admin-tab':'')+(r==='premium'?' premium-tab':'')+'">'+l+(r==='litigation'?attnBadgeV():'')+(r==='demands'?demandBadgeV():'')+'</button>';
 
   /* Primary tabs stay in the bar; everything else moves into one "More" menu,
      grouped the same way, so the bar reads as one clean row. */
@@ -4819,7 +4887,7 @@ function hdr(){
   const moreActive = moreGroups.some(g => g.items.some(it => it[0] === S.role));
   const roleBtns = primaryItems.map(btn).join('') +
     (moreGroups.length ? '<button onclick="st({navMore:!S.navMore})" class="role-tab nav-more-btn'+(moreActive?' on':'')+'">More &#9662;</button>' : '');
-  const moreItemBtn = it => '<button class="nav-more-item'+(S.role===it[0]?' on':'')+(it[0]==='premium'?' premium':'')+'" onclick="'+(it[0]==='admin' ? 'goToAdmin()' : it[0]==='scorecard' ? "st({role:'scorecard',caseId:null,scorecardDetail:null,showWelcome:false,navMore:false})" : "st({role:'"+it[0]+"',caseId:null,showWelcome:false,navMore:false})")+'">'+it[1]+'</button>';
+  const moreItemBtn = it => '<button class="nav-more-item'+(S.role===it[0]?' on':'')+(it[0]==='premium'?' premium':'')+'" onclick="'+(it[0]==='admin' ? 'goToAdmin()' : it[0]==='scorecard' ? "st({role:'scorecard',caseId:null,scorecardDetail:null,showWelcome:false,navMore:false})" : "st({sideOpen:false,role:'"+it[0]+"',caseId:null,showWelcome:false,navMore:false})")+'">'+it[1]+'</button>';
   const morePanel = S.navMore && moreGroups.length
     ? '<div class="nav-more-bg" onclick="st({navMore:false})"></div><div class="nav-more-panel">'+
       moreGroups.map(g => (g.label ? '<div class="nav-more-h">'+g.label+'</div>' : '') + '<div class="nav-more-grid">'+g.items.map(moreItemBtn).join('')+'</div>').join('')+
@@ -4832,12 +4900,13 @@ function hdr(){
     if (g.label) sidebarNav += '<div style="font-size:9.5px;font-weight:700;color:rgba(255,255,255,.35);text-transform:uppercase;letter-spacing:1px;padding:14px 12px 6px;">'+g.label+'</div>';
     g.items.forEach(it => {
       const isOn = (S.role===it[0]||(it[0]==='billing'&&(S.role==='review'||S.role==='payables'))||(it[0]==='calendar'&&S.role==='diary'));
-      sidebarNav += '<button onclick="'+(it[0]==='admin'?'goToAdmin()':it[0]==='scorecard'?"st({role:'scorecard',caseId:null,scorecardDetail:null,showWelcome:false})":"st({role:'"+it[0]+"',caseId:null,showWelcome:false})")+'" class="nav-item'+(isOn?' on':'')+'" style="background:'+(isOn?'rgba(201,162,39,.18)':'transparent')+';color:'+(isOn?'#fff':'rgba(255,255,255,.72)')+';border:none;width:100%;text-align:left;padding:10px 12px;border-radius:9px;font-size:13.5px;font-weight:550;cursor:pointer;display:flex;align-items:center;gap:8px;">'+it[1]+'</button>';
+      sidebarNav += '<button onclick="'+(it[0]==='admin'?'goToAdmin()':it[0]==='scorecard'?"st({sideOpen:false,role:'scorecard',caseId:null,scorecardDetail:null,showWelcome:false})":"st({sideOpen:false,role:'"+it[0]+"',caseId:null,showWelcome:false})")+'" class="nav-item'+(isOn?' on':'')+'" style="background:'+(isOn?'rgba(201,162,39,.18)':'transparent')+';color:'+(isOn?'#fff':'rgba(255,255,255,.72)')+';border:none;width:100%;text-align:left;padding:10px 12px;border-radius:9px;font-size:13.5px;font-weight:550;cursor:pointer;display:flex;align-items:center;gap:8px;">'+it[1]+'</button>';
     });
   });
 
   return '<div style="display:flex;min-height:100vh;">'+
-    '<aside class="app-sidebar" style="width:240px;min-width:240px;background:#071018;color:rgba(255,255,255,.72);display:flex;flex-direction:column;height:100vh;position:sticky;top:0;">'+
+    (S.sideOpen ? '<div class="app-side-bg" onclick="st({sideOpen:false})"></div>' : '')+
+    '<aside class="app-sidebar'+(S.sideOpen?' open':'')+'" style="width:240px;min-width:240px;background:#071018;color:rgba(255,255,255,.72);display:flex;flex-direction:column;height:100vh;position:sticky;top:0;">'+
       '<div style="display:flex;align-items:center;gap:10px;padding:20px 18px 16px;border-bottom:1px solid rgba(255,255,255,.08);">'+
         '<div class="brand-mark" style="width:28px;height:30px;"></div>'+
         '<div style="font-weight:700;font-size:15px;color:#fff;">Case Closed</div>'+
@@ -4849,7 +4918,8 @@ function hdr(){
       '</div>'+
     '</aside>'+
     '<div style="flex:1;min-width:0;">'+
-      '<div style="background:#fff;border-bottom:1px solid var(--line);padding:10px 20px;display:flex;align-items:center;justify-content:space-between;">'+
+      '<div style="background:#fff;border-bottom:1px solid var(--line);padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:8px;">'+
+        '<button class="app-menu-btn" onclick="st({sideOpen:!S.sideOpen})" aria-label="Open menu">☰</button>'+
         globalSearchBox()+
         '<div style="display:flex;align-items:center;gap:10px;">'+notifBellHtml()+'</div>'+
       '</div>'+
@@ -5414,6 +5484,7 @@ function digestPrefV(){
     '<span><strong>Email me a morning digest</strong><br><span style="color:var(--muted);">My tasks due today, overdue, and coming up. Off unless you turn it on, and you can turn it off any time.</span></span></label></div>';
 }
 async function loadAvatar(){
+  if (DEMO_MODE || !authToken) { st({avatarUrl: null}); return; }
   try { const d = await apiFetch('/api/me/avatar'); st({avatarUrl: d.avatar || null}); }
   catch (e) { st({avatarUrl: null}); }
 }
@@ -6363,7 +6434,7 @@ function demandAckLineV(c, d){
   const parts = [];
   if (prim) parts.push(chip('Adjuster', prim));
   if (!backupMissing(c)) parts.push(chip('Backup adjuster', bk));
-  let h = '<div style="font-size:12px;margin-top:5px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;">'+(parts.join('') ? parts.join('<span style="color:var(--dim);">·</span>') : '<span style="color:#B91C1C;font-weight:700;">No adjuster is assigned to acknowledge this</span>');
+  let h = '<div style="font-size:12px;margin-top:5px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;">'+(parts.join('') ? parts.join('') : '<span style="color:#B91C1C;font-weight:700;">No adjuster is assigned to acknowledge this</span>');
   if (me && !demandAckedBy(d, me)) h += '<button class="btn btn-out" style="padding:3px 10px;font-size:11.5px;border-color:#15803D;color:#166534;font-weight:800;" onclick="ackDemand(\''+esc(c.id)+'\',\''+esc(d.id)+'\')">✔ I have seen this</button>';
   return h + '</div>';
 }
@@ -6687,7 +6758,9 @@ function demandDeskScope(forceMine){
   return (S.currentUser && S.currentUser.role === 'member' && !S.currentUser.platformAdmin) ? 'mine' : 'all';
 }
 function demandDeskLog(){
-  const el = document.getElementById('dkLogCase'); if (!el || !el.value) { alert('Choose the matter the demand is on.'); return; }
+  const el = document.getElementById('dkLogCase');
+  if (!el) return;
+  if (!el.value) { el.focus(); el.style.borderColor = '#DC2626'; el.style.boxShadow = '0 0 0 3px rgba(220,38,38,.2)'; return; }
   stCase(el.value, 'demands');
 }
 
@@ -8465,7 +8538,7 @@ function attentionData(scopeCases, opts){
     open.forEach(c => { const a = (c.attorney||'').trim(); if (a && a !== 'Unassigned') (byAtty[a] = byAtty[a] || []).push(c); });
     const loaded = Object.keys(byAtty).filter(a => byAtty[a].length >= ATTN.OVERLOAD_OPEN).sort((a,b) => byAtty[b].length - byAtty[a].length);
     if (loaded.length) items.push({key:'overload', sev:'amber', icon:'📈', title:'Attorneys at '+ATTN.OVERLOAD_OPEN+'+ open matters', count:loaded.length, cases:null,
-       detail: loaded.slice(0,2).map(a => esc(a)+' ('+byAtty[a].length+')').join(' · '), go:"st({role:'scorecard',caseId:null,scorecardDetail:null,showWelcome:false})"});
+       detail: loaded.slice(0,2).map(a => esc(a)+' ('+byAtty[a].length+')').join(' · '), go:"st({sideOpen:false,role:'scorecard',caseId:null,scorecardDetail:null,showWelcome:false})"});
 
     // 9. Payables awaiting approval (people who can approve only)
     if (canSeeAssignAlert()) {
@@ -8906,6 +8979,7 @@ function litigationDashV(){
   const trialCandidates = open.filter(c => c.potentialTrialCandidate).length;
 
   let h = '<div style="padding:18px 22px;max-width:1500px;margin:0 auto;display:flex;flex-direction:column;">';
+  h += '<div class="no-print" style="display:flex;justify-content:flex-end;margin-bottom:6px;"><button class="btn btn-out" style="font-size:12px;" onclick="window.print()">Print dashboard</button></div>';
   h += demandDeskV();
   h += unassignedAlertV();
   h += needsAttentionV();
@@ -11990,7 +12064,7 @@ const REPORT_CALC = {
  "r9": "Billed divided by reserve. Over 70% is AT RISK, 51 to 70% is MONITOR, and 50% or less is HEALTHY. Covers all matters.",
  "r10": "Matters with a statute of limitations date. Days are counted from today.",
  "r11": "All matters grouped by carrier. Reserves are added up and CCI is averaged.",
- "r12": "Matters with status Closed. The Closed column shows the deadline field, not a recorded close date.",
+ "r12": "Matters with status Closed. The File closed column shows the recorded close date, or a dash if none is recorded.",
  "r13": "Matters with status or stage of Discovery, with the discovery close date.",
  "r14": "Matters with any expert listed or an expert close date.",
  "r15": "Matters with exposure above $1 million. Highest first.",
@@ -12085,8 +12159,8 @@ function buildReportData(rptId){
       rows = Object.entries(byCar).sort((a,b)=>b[1].r-a[1].r).map(([n,d]) => [n, d.n, fM(d.r), Math.round(d.i.reduce((s,x)=>s+x,0)/d.i.length)]);
       break;
     case 'r12': /* Closed Matters */
-      cols = ['Matter #','Client','Closed','Settlement','Days','Atty'];
-      rows = CASES.filter(c => c.status === 'Closed').map(c => [c.matterNo||c.id, c.client, c.deadline, fM(c.exposure.settlementAmount), daysOpen(c), c.attorney]);
+      cols = ['Matter #','Client','File closed','Settlement','Days','Atty'];
+      rows = CASES.filter(c => c.status === 'Closed').map(c => [c.matterNo||c.id, c.client, (c.lifecycle && c.lifecycle.closedDate) || '—', fM(c.exposure.settlementAmount), daysOpen(c), c.attorney]);
       break;
     case 'r13': /* Discovery Status */
       cols = ['Matter #','Client','Discovery Close','Atty','Stage'];
